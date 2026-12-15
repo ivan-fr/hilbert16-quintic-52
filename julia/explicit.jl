@@ -92,6 +92,7 @@ function report()
         println(i, "\t", j, "\t", label)
     end
     @assert n_energy == 666 && n_spatial == 660
+    flush(stdout)
 end
 
 report()

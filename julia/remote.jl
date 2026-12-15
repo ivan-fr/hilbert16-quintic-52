@@ -183,6 +183,7 @@ function main()
         @assert [face_idx, lo, hi] == parse.(BigInt, split(table[k]))
         println(face_idx, "\t", lo, "\t", hi)
     end
+    flush(stdout)
 end
 
 if abspath(PROGRAM_FILE) == (@__FILE__)

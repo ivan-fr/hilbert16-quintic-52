@@ -55,6 +55,7 @@ function report()
         println(i, ",", j, ",", ("gap", "touch", "rectangle", "scale", "remote")[code])
     end
     @assert tally == [381, 44, 10, 660, 231]
+    flush(stdout)
 end
 
 report()

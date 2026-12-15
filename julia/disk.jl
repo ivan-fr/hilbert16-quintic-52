@@ -230,6 +230,7 @@ function verify_series()
     for (m, lo) in enumerate(table)
         println(m - 1, "\t", lo, "\t", lo + 1)
     end
+    flush(stdout)
 end
 
 verify_series()
