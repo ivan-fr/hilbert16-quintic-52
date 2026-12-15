@@ -1,0 +1,21 @@
+'WitnessRational.coefficients' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Separation.rectangle' depends on axioms: [propext]
+'Separation.classification' depends on axioms: [propext]
+'Separation.pairCertificate' depends on axioms: [propext]
+'Remote.tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Remote.allRemoteSlopes' depends on axioms: [propext]
+'Fixed.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fixed.separation' depends on axioms: [propext]
+'Fixed.charts' depends on axioms: [propext]
+'Fixed.transfer' does not depend on any axioms
+'Quintic52.orderedSigns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quintic52.splitCount' does not depend on any axioms
+'Quintic52.totalCount' does not depend on any axioms
+'Quintic52.coefficientBounds' depends on axioms: [propext]
+'Quintic52.radialWeight' depends on axioms: [propext, Quot.sound]
+'Quintic52.outerSigns' does not depend on any axioms
+'Quintic52.angularData' depends on axioms: [propext]
+'Quintic52.angularBounds' depends on axioms: [propext]
+'Quintic52.strip' depends on axioms: [propext]
+'Quintic52.trapezoidBudget' does not depend on any axioms
+'Quintic52.recordH5' depends on axioms: [propext, Classical.choice, Quot.sound]

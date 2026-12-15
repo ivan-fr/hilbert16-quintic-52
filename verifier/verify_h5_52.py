@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Standalone zero-dependency verifier for the certified rational quintic vector
-field establishing H(5) >= 52 (52 strictly hyperbolic, pairwise-disjoint limit
-cycles: 30 fixed-scale + 22 remote-scale).
+Standalone zero-dependency quick verifier for the certified rational quintic
+vector field establishing H(5) >= 52 (52 strictly hyperbolic, pairwise-disjoint
+limit cycles: 30 fixed-scale + 22 remote-scale).
 
 Uses strictly the Python 3 standard library (exact arbitrary-precision integer
 and rational arithmetic via fractions.Fraction).
@@ -13,34 +13,33 @@ Verification stages:
      exact comparison against data/field_rational_h5.tsv (40 nonzero monomials,
      12 degree-5 terms), exact Euler angular identity x*g - y*f = sum (m+1) K^(m+1),
      and exact degree-4 divergence identity f_x + g_y.
-  3. Complete 52-strip inventory and 1,326 pairwise-disjoint strip separation audit
-     (435 fixed-fixed + 231 remote-remote + 660 cross-scale).
+  3. Complete 52-strip inventory (data/strips_h5.tsv), 44 remote face bounds
+     (data/bounds_h5.tsv), and all 1,326 pairwise-disjoint strip separation pairs
+     (data/strip_pairs_h5.tsv and data/pairs_h5.csv).
   4. Exact degree-308 Lagrange Taylor table audit (UNIT = 10^80), exact finite
      tail bounds (m = 85..308), and uniform strip-wide certification of all 22
      remote strips (44 faces + strip-wide monotonicity |G'| > 0 and hyperbolicity
      |G + (X_*/2) G'| > 0).
-  5. Exact data-to-Lean binding check against lean/Input.lean, lean/FixedData.lean,
-     and lean/RationalData.lean.
+  5. Exact data-to-Lean binding check via lean/bind.py.
 """
 
 from __future__ import annotations
 
+from collections import Counter
+from fractions import Fraction
 import pathlib
-import re
+import subprocess
 import sys
 import time
-from fractions import Fraction
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
-LEAN = ROOT / "lean"
 
 Poly = dict[tuple[int, int], Fraction]
 
 
 def parse_decimal_fraction(s: str) -> Fraction:
-    s = s.strip()
-    return Fraction(s)
+    return Fraction(s.strip())
 
 
 def poly_clean(p: Poly) -> Poly:
@@ -113,47 +112,39 @@ def load_witness() -> dict[str, Fraction]:
 
 
 def load_decimal_list(path: pathlib.Path) -> list[Fraction]:
-    vals: list[Fraction] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        s = line.strip()
-        if not s or s.startswith("#"):
-            continue
-        vals.append(parse_decimal_fraction(s))
-    return vals
+    return [
+        parse_decimal_fraction(s)
+        for s in path.read_text(encoding="utf-8").splitlines()
+        if s.strip() and not s.lstrip().startswith("#")
+    ]
 
 
 def stage1_and_2_exact_rational_field() -> tuple[dict[str, Fraction], list[Fraction], list[Fraction]]:
     print("[Stage 1/5] Verifying exact witness parameters and rational r_d...")
     w = load_witness()
-    params = load_decimal_list(DATA / "params_cubic30.txt")
+    params = load_decimal_list(DATA / "params.txt")
     remote = load_decimal_list(DATA / "remote_h5.txt")
+    sqrt_d = parse_decimal_fraction((DATA / "sqrt_d_rat.txt").read_text(encoding="utf-8"))
 
     assert len(params) == 13, f"expected 13 base parameters, got {len(params)}"
     assert len(remote) == 23, f"expected 23 remote parameters, got {len(remote)}"
 
-    delta = w["delta"]
-    eta = w["eta"]
-    eps = w["epsilon"]
-    d_val = w["d"]
-    r_d = w["r_d"]
-
-    assert delta == Fraction(1, 10**240), "delta mismatch"
-    assert eta == 0, "eta mismatch"
-    assert eps == Fraction(1, 10**120), "epsilon mismatch"
-    assert d_val == params[3], "d mismatch with params_cubic30.txt"
-    assert Fraction(1, 5) < r_d < Fraction(1, 4), "r_d out of (1/5, 1/4)"
-    diff_rd = d_val - r_d * r_d
-    assert 0 < diff_rd < Fraction(1, 10**220), "0 < d - r_d^2 < 10^-220 failed"
-    print(f"  OK: delta=1e-240, eps=1e-120, 1/5 < r_d < 1/4, 0 < d - r_d^2 < 10^-220")
+    delta, eta, eps, d_val, r_d = w["delta"], w["eta"], w["epsilon"], w["d"], w["r_d"]
+    assert delta == Fraction(1, 10**240)
+    assert eta == 0
+    assert eps == Fraction(1, 10**120)
+    assert d_val == params[3]
+    assert r_d == sqrt_d
+    assert Fraction(1, 5) < r_d < Fraction(1, 4)
+    assert 0 < d_val - r_d * r_d < Fraction(1, 10**220)
+    print("  OK: delta=1e-240, eps=1e-120, 1/5 < r_d < 1/4, 0 < d - r_d^2 < 10^-220")
 
     print("[Stage 2/5] Reconstructing exact quintic field (f, g) in Q[x, y]^2...")
     p, k, g_par, d_par, u, v, b, L, N, Xc, Yc, Tc, C = params
-
     X: Poly = {(1, 0): Fraction(1)}
     Y: Poly = {(0, 1): Fraction(1)}
     ONE: Poly = {(0, 0): Fraction(1)}
 
-    # Base quartic Hamiltonian H = H2 + H3 - Q4
     H2 = poly_add(poly_pow(X, 2), poly_pow(Y, 2), -b)
     H3 = poly_add(
         poly_add(poly_scale(poly_pow(X, 3), u), poly_scale(poly_mul(poly_pow(X, 2), Y), v)),
@@ -167,8 +158,6 @@ def stage1_and_2_exact_rational_field() -> tuple[dict[str, Fraction], list[Fract
         poly_scale(poly_mul(poly_pow(X, 2), poly_pow(ympx, 2)), g_par * g_par),
     )
     H = poly_add(poly_add(H2, H3), Q4, Fraction(-1))
-
-    # Base quadratic radial potential Psi = C/2 + (Lx + Ny)/3 + D2/4
     D2 = poly_add(
         poly_add(poly_scale(poly_pow(X, 2), Xc), poly_scale(poly_mul(X, Y), Yc)),
         poly_scale(poly_pow(Y, 2), Tc),
@@ -178,14 +167,10 @@ def stage1_and_2_exact_rational_field() -> tuple[dict[str, Fraction], list[Fract
         poly_scale(D2, Fraction(1, 4)),
     )
 
-    # Rational linear chart U_r(x, y) = (r_d * x, y - p * x)
-    z1 = poly_scale(X, r_d)
-    z2 = ympx
-    t1 = poly_pow(z1, 2)
-    t2 = poly_pow(z2, 2)
+    z1, z2 = poly_scale(X, r_d), ympx
+    t1, t2 = poly_pow(z1, 2), poly_pow(z2, 2)
     ell = poly_add(t1, t2)
-    c2 = poly_add(t1, t2, Fraction(-1))
-    s2 = poly_scale(poly_mul(z1, z2), Fraction(2))
+    c2, s2 = poly_add(t1, t2, Fraction(-1)), poly_scale(poly_mul(z1, z2), Fraction(2))
     c3 = poly_mul(z1, poly_add(t1, t2, Fraction(-3)))
     s3 = poly_mul(z2, poly_add(poly_scale(t1, Fraction(3)), t2, Fraction(-1)))
     c4 = poly_add(poly_add(poly_pow(t1, 2), poly_mul(t1, t2), Fraction(-6)), poly_pow(t2, 2))
@@ -215,9 +200,7 @@ def stage1_and_2_exact_rational_field() -> tuple[dict[str, Fraction], list[Fract
         poly_scale(poly_mul(poly_pow(t2, 2), poly_mul(z1, z2)), Fraction(6)),
     )
 
-    ell2 = poly_pow(ell, 2)
-    ell3 = poly_pow(ell, 3)
-
+    ell2, ell3 = poly_pow(ell, 2), poly_pow(ell, 3)
     P5 = poly_add(
         poly_add(
             poly_mul(poly_add(poly_scale(z1, remote[0]), poly_scale(z2, remote[1])), ell2),
@@ -249,42 +232,33 @@ def stage1_and_2_exact_rational_field() -> tuple[dict[str, Fraction], list[Fract
 
     K = poly_add(poly_add(H, P5, delta), P6, delta * delta)
     R = poly_add(poly_add(Psi, B3, delta / 4), B4, (delta * delta) / 5)
-
     f_poly = poly_add(poly_scale(poly_dy(K), Fraction(-1)), poly_mul(X, R), eps)
     g_poly = poly_add(poly_dx(K), poly_mul(Y, R), eps)
 
-    # Compare against data/field_rational_h5.tsv
     f_file: Poly = {}
     g_file: Poly = {}
-    row_count = 0
     for line in (DATA / "field_rational_h5.tsv").read_text(encoding="utf-8").splitlines():
         if not line.strip() or line.startswith("#"):
             continue
         comp_s, i_s, j_s, num_s, den_s = line.split("\t")
         comp, i, j = int(comp_s), int(i_s), int(j_s)
         val = Fraction(int(num_s), int(den_s))
-        assert val != 0, f"zero coefficient in field_rational_h5.tsv at {(comp, i, j)}"
+        assert val != 0
         target = f_file if comp == 0 else g_file
-        assert (i, j) not in target, f"duplicate monomial {(comp, i, j)}"
+        assert (i, j) not in target
         target[(i, j)] = val
-        row_count += 1
 
-    assert row_count == 40, f"expected 40 monomials, got {row_count}"
     assert len(f_file) == 20 and len(g_file) == 20
-    assert f_file == f_poly, "f(x, y) exact rational mismatch with field_rational_h5.tsv!"
-    assert g_file == g_poly, "g(x, y) exact rational mismatch with field_rational_h5.tsv!"
+    assert f_file == f_poly and g_file == g_poly
     assert poly_deg(f_poly) == 5 and poly_deg(g_poly) == 5
-    deg5_count = sum(1 for (i, j) in f_poly if i + j == 5) + sum(1 for (i, j) in g_poly if i + j == 5)
-    assert deg5_count == 12, f"expected 12 degree-5 terms, got {deg5_count}"
+    assert sum(1 for (i, j) in f_poly if i + j == 5) + sum(1 for (i, j) in g_poly if i + j == 5) == 12
 
-    # Exact Euler angular identity: x*g - y*f = sum_{m=1}^5 (m+1) K^{(m+1)}
     lhs_euler = poly_add(poly_mul(X, g_poly), poly_mul(Y, f_poly), Fraction(-1))
     rhs_euler: Poly = {}
     for m in range(1, 6):
         rhs_euler = poly_add(rhs_euler, poly_homog(K, m + 1), Fraction(m + 1))
-    assert lhs_euler == rhs_euler, "Euler angular identity failed!"
+    assert lhs_euler == rhs_euler
 
-    # Exact degree-4 divergence identity
     lhs_div = poly_add(poly_dx(f_poly), poly_dy(g_poly))
     rhs_div = poly_scale(
         poly_add(
@@ -301,111 +275,66 @@ def stage1_and_2_exact_rational_field() -> tuple[dict[str, Fraction], list[Fract
         ),
         eps,
     )
-    assert lhs_div == rhs_div, "Degree-4 divergence identity failed!"
-    assert poly_deg(lhs_div) == 4
-
-    print(
-        f"  OK: exact Q[x,y]^2 match (40 monomials, deg f = deg g = 5, 12 degree-5 terms,"
-        f" exact Euler & degree-4 divergence identities verified)"
-    )
+    assert lhs_div == rhs_div and poly_deg(lhs_div) == 4
+    print("  OK: 40 exact Q[x,y]^2 monomials (12 deg-5), Euler angular & degree-4 divergence verified")
     return w, params, remote
 
 
-def stage3_strips_and_pairs() -> tuple[list[int], list[dict[str, str]]]:
-    print("[Stage 3/5] Auditing 52 annular strips and 1,326 pairwise-disjoint strip pairs...")
+def stage3_strips_and_pairs(h: Fraction) -> list[int]:
+    print("[Stage 3/5] Auditing 52 exact strips, 44 remote face bounds, and 1,326 pairs...")
     roots = [int(x.strip()) for x in (DATA / "roots_h5.txt").read_text(encoding="utf-8").splitlines() if x.strip()]
-    assert len(roots) == 22, f"expected 22 roots, got {len(roots)}"
-    assert all(100 <= r <= 900 for r in roots), "roots out of [100, 900]"
-    min_center_gap = min(b - a for a, b in zip(roots, roots[1:]))
-    assert min_center_gap >= 5, f"center gap < 0.05: {min_center_gap}"
-    # Enlarged strips [r_j - 0.02, r_j + 0.02] have scaled half-width 2, so strict disjointness requires a + 4 < b
-    assert all(a + 4 < b for a, b in zip(roots, roots[1:])), "enlarged remote strips overlap!"
+    assert len(roots) == 22
+    assert all(100 <= r <= 600 for r in roots)
+    assert all(a + 4 < b for a, b in zip(roots, roots[1:]))
 
-    strips: list[dict[str, str]] = []
-    for line in (DATA / "strips_h5.tsv").read_text(encoding="utf-8").splitlines():
-        if not line.strip() or line.startswith("#"):
-            continue
-        parts = line.split("\t")
-        assert len(parts) == 9, f"unexpected strip row: {line}"
-        strips.append(
-            {
-                "id": parts[0],
-                "scale": parts[1],
-                "family": parts[2],
-                "c_or_lo": parts[3],
-                "hi_or_hw": parts[4],
-                "iv512_face": parts[5],
-                "iv512_slope": parts[6],
-                "iv16384_face": parts[7],
-                "iv32768_face": parts[8],
-            }
-        )
-    assert len(strips) == 52, f"expected 52 strips, got {len(strips)}"
-    fixed_strips = [s for s in strips if s["scale"] == "Scale1_Fixed"]
-    remote_strips = [s for s in strips if s["scale"] == "Scale2_Remote"]
-    assert len(fixed_strips) == 30 and len(remote_strips) == 22
+    bounds_rows = [
+        tuple(map(int, line.split()))
+        for line in (DATA / "bounds_h5.tsv").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(bounds_rows) == 44
+    for idx, (j, lo, hi) in enumerate(bounds_rows):
+        assert j == idx and hi == lo + 1
+        s = idx // 2
+        side = -1 if idx % 2 == 0 else 1
+        sigma = -1 if (s + 1) % 2 == 1 else 1
+        assert (lo > 10**15) if (side * sigma > 0) else (hi < -(10**15))
 
-    # Check family counts [10, 12, 5, 2, 1]
-    fam_counts: dict[str, int] = {}
-    for s in fixed_strips:
-        fam_counts[s["family"]] = fam_counts.get(s["family"], 0) + 1
-    assert [fam_counts[f] for f in ("Pocket", "Outer", "Merged", "Cap", "Far")] == [10, 12, 5, 2, 1]
+    strip_lines = (DATA / "strips_h5.tsv").read_text(encoding="utf-8").splitlines()
+    assert strip_lines[0].split("\t") == ["id", "family", "lower_E", "upper_E", "stability"]
+    strips = [line.split("\t") for line in strip_lines[1:] if line.strip()]
+    assert len(strips) == 52
+    assert Counter(s[4] for s in strips) == {"attracting": 26, "repelling": 26}
+    assert Counter(s[1] for s in strips[:30]) == {"Pocket": 10, "Outer": 12, "Merged": 5, "Cap": 2, "Far": 1}
+    for j, (s, rn) in enumerate(zip(strips[30:], roots, strict=True), 1):
+        assert s[0] == str(30 + j) and s[1] == "Remote"
+        assert Fraction(s[2]) == -h * h * Fraction(rn + 2, 100) ** 2
+        assert Fraction(s[3]) == -h * h * Fraction(rn - 2, 100) ** 2
+        assert s[4] == ("attracting" if j % 2 == 1 else "repelling")
 
-    # Check fixed-scale strip ordering within each family
-    by_fam: dict[str, list[tuple[Fraction, Fraction]]] = {}
-    for s in fixed_strips:
-        lo = parse_decimal_fraction(s["c_or_lo"])
-        hi = parse_decimal_fraction(s["hi_or_hw"])
-        assert lo < hi, f"invalid fixed strip interval: {s}"
-        by_fam.setdefault(s["family"], []).append((lo, hi))
-    for fam, ivs in by_fam.items():
-        for (a_lo, a_hi), (b_lo, b_hi) in zip(ivs, ivs[1:]):
-            assert a_hi <= b_lo, f"overlapping fixed strips in {fam}"
-
-    # Check remote strip centers match roots_h5.txt
-    for s, rn in zip(remote_strips, roots):
-        assert parse_decimal_fraction(s["c_or_lo"]) == Fraction(rn, 100)
-        assert parse_decimal_fraction(s["hi_or_hw"]) == Fraction(1, 100)
-
-    # Check all 1,326 unordered pairs in strip_pairs_h5.tsv
-    pairs_seen: set[tuple[int, int]] = set()
-    mech_counts: dict[str, int] = {}
-    for line in (DATA / "strip_pairs_h5.tsv").read_text(encoding="utf-8").splitlines():
-        if not line.strip() or line.startswith("#"):
-            continue
-        a_s, b_s, mech = line.split("\t")
+    pair_lines = (DATA / "strip_pairs_h5.tsv").read_text(encoding="utf-8").splitlines()
+    assert pair_lines[0].split("\t") == ["i", "j", "reason"]
+    sp_counts: Counter[str] = Counter()
+    for line in pair_lines[1:]:
+        a_s, b_s, reason = line.split("\t")
         a, b = int(a_s), int(b_s)
-        assert 1 <= a < b <= 52, f"bad pair indices ({a}, {b})"
-        assert (a, b) not in pairs_seen, f"duplicate pair ({a}, {b})"
-        pairs_seen.add((a, b))
-        mech_counts[mech] = mech_counts.get(mech, 0) + 1
-        if a <= 30 and b <= 30:
-            assert "Scale1" in mech
-        elif a >= 31 and b >= 31:
-            assert "Scale2" in mech
-        else:
-            assert "Asymptotic_scale_separation" in mech
+        assert 1 <= a < b <= 52
+        assert reason == ("spatial" if a <= 30 < b else "energy")
+        sp_counts[reason] += 1
+    assert sp_counts == {"energy": 666, "spatial": 660}
 
-    assert len(pairs_seen) == 52 * 51 // 2 == 1326
-    n_s1 = sum(1 for (a, b) in pairs_seen if b <= 30)
-    n_s2 = sum(1 for (a, b) in pairs_seen if a >= 31)
-    n_cross = sum(1 for (a, b) in pairs_seen if a <= 30 and b >= 31)
-    assert (n_s1, n_s2, n_cross) == (435, 231, 660)
+    csv_counts: Counter[str] = Counter()
+    for line in (DATA / "pairs_h5.csv").read_text(encoding="utf-8").splitlines():
+        a_s, b_s, label = line.split(",")
+        assert 1 <= int(a_s) < int(b_s) <= 52
+        csv_counts[label] += 1
+    assert csv_counts == {"gap": 381, "touch": 44, "rectangle": 10, "scale": 660, "remote": 231}
 
-    print(
-        f"  OK: 52 strips (30 fixed [10,12,5,2,1] + 22 remote, min enlarged gap = {(min_center_gap - 4)/100:.2f}),"
-        f" 1,326 disjoint pairs ({n_s1} + {n_s2} + {n_cross})"
-    )
-    return roots, remote_strips
+    print("  OK: 52 exact strips (26 attr / 26 rep), 44 signed faces, 1,326 pairs verified")
+    return roots
 
 
 def translate_poly_int(a_coeffs: list[int], r_num: int) -> list[int]:
-    """
-    Exact integer polynomial translation of T_84(X_*/16) = sum_{m=0}^{84} a_m (X_*/16)^m
-    to X_* = r_num/100 + z/100, scaled by UNIT * 1600^84.
-    Matches Remote.translate in lean/Slope.lean exactly.
-    """
-    # Horner-like exact translation matching lean/Slope.lean
     scale = 1
     out: list[int] = []
     for a in reversed(a_coeffs):
@@ -421,7 +350,7 @@ def translate_poly_int(a_coeffs: list[int], r_num: int) -> list[int]:
     return out
 
 
-def stage4_taylor_and_remote_strips(roots: list[int], remote_strips: list[dict[str, str]]) -> list[tuple[int, int, int]]:
+def stage4_taylor_and_remote_strips(roots: list[int]) -> None:
     print("[Stage 4/5] Verifying degree-308 Lagrange Taylor table and 22 remote strips (44 faces)...")
     taylor: list[tuple[int, int, int]] = []
     for line in (DATA / "taylor_h5.tsv").read_text(encoding="utf-8").splitlines():
@@ -429,35 +358,22 @@ def stage4_taylor_and_remote_strips(roots: list[int], remote_strips: list[dict[s
             continue
         m_s, a_s, b_s = line.split("\t")
         m, a, b = int(m_s), int(a_s), int(b_s)
-        assert m == len(taylor), f"non-sequential Taylor index {m}"
-        assert b == a + 1, f"interval width != 1 ULP at m={m}"
+        assert m == len(taylor) and b == a + 1
         taylor.append((m, a, b))
-    assert len(taylor) == 309, f"expected 309 Taylor rows, got {len(taylor)}"
+    assert len(taylor) == 309
 
-    # Exact finite remainder bounds for m = 85..308 over y = X_*/16 <= 3/8 (X_* <= 6.0)
-    rem_val_scaled = 0
-    rem_der_scaled = 0
-    for m, a, b in taylor[85:]:
-        mag = max(abs(a), abs(b))
-        rem_val_scaled += mag * (3**m) * (8 ** (308 - m))
-        rem_der_scaled += m * mag * (3 ** (m - 1)) * (8 ** (309 - m))
+    rem_val_scaled = sum(max(abs(a), abs(b)) * (3**m) * (8 ** (308 - m)) for m, a, b in taylor[85:])
+    rem_der_scaled = sum(m * max(abs(a), abs(b)) * (3 ** (m - 1)) * (8 ** (309 - m)) for m, a, b in taylor[85:])
+    assert rem_val_scaled * (10**64) < (10**80) * (8**308)
+    assert rem_der_scaled * (10**63) < 16 * (10**80) * (8**308)
 
-    assert rem_val_scaled * (10**64) < (10**80) * (8**308), "finite value tail >= 10^-64"
-    assert rem_der_scaled * (10**63) < 16 * (10**80) * (8**308), "finite derivative tail >= 10^-63"
-    val_tail_float = float(Fraction(rem_val_scaled, (10**80) * (8**308)))
-    der_tail_float = float(Fraction(rem_der_scaled, 16 * (10**80) * (8**308)))
-
-    # Translate T_84 and verify all 22 remote strips uniformly
     a85 = [a for (_, a, _) in taylor[:85]]
     unit = (10**80) * (1600**84)
-    err_val = unit // (10**58)  # covers 1.33e-62 Cauchy + 5.1e-88 Fourier + <1e-64 finite tail + <1e-79 table
-    err_der = unit // (10**57)  # covers 2.65e-61 Cauchy + <1e-63 finite tail + <1e-79 table
+    err_val = unit // (10**58)
+    err_der = unit // (10**57)
+    min_face = min_slope = min_hyp = float("inf")
 
-    min_face = float("inf")
-    min_slope = float("inf")
-    min_hyp = float("inf")
-
-    for idx, (rn, srow) in enumerate(zip(roots, remote_strips)):
+    for idx, rn in enumerate(roots):
         coeff = translate_poly_int(a85, rn)
         assert len(coeff) == 85
         sign = 1 if (idx + 1) % 2 == 0 else -1
@@ -468,110 +384,38 @@ def stage4_taylor_and_remote_strips(roots: list[int], remote_strips: list[dict[s
         plus_int = sum(coeff)
         minus_int = sum(c if i % 2 == 0 else -c for i, c in enumerate(coeff))
 
-        # Exact Lean-equivalent strict inequalities
-        assert slope_int * (10**48) > unit, f"slope bound failed on strip {idx + 1}"
+        assert slope_int * (10**48) > unit
         hyp_lhs = (rn - 1) * slope_int - 200 * val_bound_int
-        assert hyp_lhs * (10**48) > 200 * unit, f"hyperbolicity |G + X*G'/2| failed on strip {idx + 1}"
-        assert (sign * plus_int - err_val) * (10**49) > unit, f"right face failed on strip {idx + 1}"
-        assert (-sign * minus_int - err_val) * (10**49) > unit, f"left face failed on strip {idx + 1}"
+        assert hyp_lhs * (10**48) > 200 * unit
+        assert (sign * plus_int - err_val) * (10**49) > unit
+        assert (-sign * minus_int - err_val) * (10**49) > unit
 
-        face_lo = min(
+        min_face = min(
+            min_face,
             float(Fraction(sign * plus_int - err_val, unit)),
             float(Fraction(-sign * minus_int - err_val, unit)),
         )
-        slope_lo = float(Fraction(slope_int, unit))
-        hyp_lo = float(Fraction(hyp_lhs, 200 * unit))
-
-        min_face = min(min_face, face_lo)
-        min_slope = min(min_slope, slope_lo)
-        min_hyp = min(min_hyp, hyp_lo)
-
-        # Cross-check against strips_h5.tsv recorded margins (within 1% tolerance for formatting)
-        rec_face = float(srow["iv512_face"])
-        assert abs(face_lo - rec_face) / rec_face < 0.01, f"face margin mismatch on strip {idx + 1}"
+        min_slope = min(min_slope, float(Fraction(slope_int, unit)))
+        min_hyp = min(min_hyp, float(Fraction(hyp_lhs, 200 * unit)))
 
     print(
-        f"  OK: 309 Taylor rows valid (m=85..308 tails: val={val_tail_float:.3e} < 1e-64,"
-        f" der={der_tail_float:.3e} < 1e-63)"
+        f"  OK: 309 Taylor rows & 22/22 strips certified: "
+        f"min|G(face)| = {min_face:.6e}, min|G'| = {min_slope:.6e}, min|G + (X_*/2)G'| = {min_hyp:.6e}"
     )
-    print(
-        f"  OK: 22/22 remote strips (44/44 faces) certified strip-wide:"
-        f" min|G(r_j +/- 0.01)| = {min_face:.6e}, min|G'| = {min_slope:.6e},"
-        f" min|G + (X_*/2)G'| = {min_hyp:.6e}"
-    )
-    return taylor
 
 
-def stage5_lean_binding(
-    w: dict[str, Fraction],
-    params: list[Fraction],
-    remote: list[Fraction],
-    roots: list[int],
-    taylor: list[tuple[int, int, int]],
-) -> None:
-    print("[Stage 5/5] Cross-checking data/ against Lean 4 source files...")
-    input_txt = (LEAN / "Input.lean").read_text(encoding="utf-8")
-    fixed_txt = (LEAN / "FixedData.lean").read_text(encoding="utf-8")
-    rat_txt = (LEAN / "RationalData.lean").read_text(encoding="utf-8")
-
-    # Check rootNums
-    m_roots = re.search(r"def rootNums : List Int := \[(.*?)\]", input_txt)
-    assert m_roots is not None
-    lean_roots = [int(x.strip()) for x in m_roots.group(1).split(",")]
-    assert lean_roots == roots, "rootNums mismatch between data/roots_h5.txt and lean/Input.lean"
-
-    # Check params (scaled by 10^90)
-    m_params = re.search(r"def params : List Int := \[(.*?)\]", input_txt)
-    assert m_params is not None
-    lean_params = [int(x.strip()) for x in m_params.group(1).split(",")]
-    expected_params = [int(p * (10**90)) for p in params]
-    assert lean_params == expected_params, "params mismatch with lean/Input.lean"
-
-    # Check remote (scaled by 10^110)
-    m_rem = re.search(r"def remote : List Int := \[(.*?)\]", input_txt)
-    assert m_rem is not None
-    lean_rem = [int(x.strip()) for x in m_rem.group(1).split(",")]
-    expected_rem = [int(r * (10**110)) for r in remote]
-    assert lean_rem == expected_rem, "remote mismatch with lean/Input.lean"
-
-    # Check sqrtDRat (scaled by 10^220)
-    m_sq = re.search(r"def sqrtDRat : Int := (\d+)", rat_txt)
-    assert m_sq is not None
-    assert int(m_sq.group(1)) == int(w["r_d"] * (10**220)), "sqrtDRat mismatch with lean/RationalData.lean"
-
-    # Check all 40 rational terms in RationalData.lean (scaled by Mq = 60 * 10^1920)
-    mq = 60 * (10**1920)
-    lean_terms = [
-        (int(c), int(i), int(j), int(a))
-        for (c, i, j, a) in re.findall(r"\((\d+),\s*(\d+),\s*(\d+),\s*(-?\d+)\)", rat_txt)
-    ]
-    file_terms: list[tuple[int, int, int, int]] = []
-    for line in (DATA / "field_rational_h5.tsv").read_text(encoding="utf-8").splitlines():
-        if not line.strip() or line.startswith("#"):
-            continue
-        c_s, i_s, j_s, num_s, den_s = line.split("\t")
-        num, den = int(num_s), int(den_s)
-        assert (num * mq) % den == 0
-        file_terms.append((int(c_s), int(i_s), int(j_s), (num * mq) // den))
-    assert lean_terms == file_terms, "rationalTerms mismatch between data/field_rational_h5.tsv and lean/RationalData.lean"
-
-    # Check all 309 Taylor rows in FixedData.lean
-    lean_taylor = [
-        (int(m), int(a), int(b))
-        for (m, a, b) in re.findall(r"\((\d+),\s*(-?\d+),\s*(-?\d+)\)", fixed_txt)
-    ]
-    assert lean_taylor == taylor, "taylor mismatch between data/taylor_h5.tsv and lean/FixedData.lean"
-
-    print("  OK: 100% exact bit-for-bit agreement across data/ and lean/ (params, remote, roots, r_d, 40 terms, 309 Taylor rows)")
+def stage5_lean_binding() -> None:
+    print("[Stage 5/5] Verifying exact data-to-Lean binding via lean/bind.py...")
+    subprocess.run([sys.executable, str(ROOT / "lean" / "bind.py")], check=True)
 
 
 def main() -> int:
     t0 = time.perf_counter()
     print("=== H(5) >= 52 Independent Zero-Dependency Certificate Verifier ===")
-    w, params, remote = stage1_and_2_exact_rational_field()
-    roots, remote_strips = stage3_strips_and_pairs()
-    taylor = stage4_taylor_and_remote_strips(roots, remote_strips)
-    stage5_lean_binding(w, params, remote, roots, taylor)
+    _, _, remote = stage1_and_2_exact_rational_field()
+    roots = stage3_strips_and_pairs(remote[22])
+    stage4_taylor_and_remote_strips(roots)
+    stage5_lean_binding()
     dt = time.perf_counter() - t0
     print(f"=== ALL 5 VERIFICATION STAGES PASSED (H(5) >= 52 over Q) in {dt:.2f} s ===")
     return 0

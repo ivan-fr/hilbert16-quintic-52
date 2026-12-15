@@ -81,10 +81,15 @@ $6.634 \times 10^{-48}$, independently cross-checked at all $44$ strip faces by
 direct $4{,}096$-node radius-bracketing at $16{,}384$-bit and $32{,}768$-bit
 precision; (iii) a quantitative return-map transfer proof with total error
 $< 10^{-110}$ (more than $60$ orders of magnitude below the smallest face margin);
-and (iv) a self-contained Lean~4.36.0 kernel verification of the exact $40$-monomial
-rational field, Euler and divergence identities, degree-$308$ finite remainder,
-all $22$ translated remote strips, and all $\binom{52}{2} = 1{,}326$ pairwise
-strip separations using strictly standard axioms with zero \texttt{sorry} and zero
+and (iv) a triple-independent verification architecture combining modular
+Python/Arb (\texttt{python-flint}) and \texttt{mpmath} intervals, a zero-package
+pure-stdlib Julia verifier using exact integer arcs and directed-rounding dyadic
+quadrature, and a self-contained Lean~4.36.0 kernel proof verifying the exact
+$40$-monomial rational field, Euler and divergence identities, separating
+rectangle Bernstein positivity, degree-$308$ finite remainder, all $22$
+translated remote strips, all $44$ signed face bounds, all perturbation and
+transfer inequalities, and all $\binom{52}{2} = 1{,}326$ pairwise separations
+using strictly standard axioms with zero \texttt{sorry} and zero
 \texttt{native\_decide}.
 \end{abstract}
 
@@ -203,10 +208,10 @@ Rouch\'{e} argument, computes exponential Fourier and Cauchy Taylor tails, and
 derives the degree-$308$ Lagrange Taylor expansion. Section~\ref{sec:strips}
 certifies all $22$ remote strips uniformly, reports independent $16{,}384$-bit and
 $32{,}768$-bit radius-bracketing cross-checks, and proves pairwise disjointness of
-all $52$ cycles ($\binom{52}{2} = 1{,}326$ pairs). Section~\ref{sec:lean} details
-the self-contained Lean~4.36.0 kernel verification and zero-dependency Python~3
-reproducibility audit. Appendix~\ref{app:params} reproduces the exact rational
-parameters in full.
+all $52$ cycles ($\binom{52}{2} = 1{,}326$ pairs). Section~\ref{sec:lean} details the triple-independent verification stack
+(Python/Arb + pure-stdlib Julia + self-contained Lean~4.36.0 kernel proof) and
+the five-job cross-checked reproducibility pipeline. Appendix~\ref{app:params}
+reproduces the exact rational parameters in full.
 
 \section{Explicit Purely Rational Planar Quintic Vector Field}
 \label{sec:field}
@@ -215,7 +220,7 @@ Write $w = (x,y) \in \RR^2$ and let $J(a,b) = (-b, a)$ denote the standard plana
 symplectic rotation. Let the $13$ exact $90$-digit rational numbers
 $(p, k, g, d, u, v, b, L, N, X, Y, T, C) \in \QQ^{13}$ be the certified cubic
 base parameters listed in Appendix~\ref{app:params} (matching
-\texttt{data/params\_cubic30.txt} and~\cite{BesevicCubic30,BesevicQuartic40}).
+\texttt{data/params.txt} and~\cite{BesevicCubic30,BesevicQuartic40}).
 Define the base quartic Hamiltonian $H \in \QQ[x,y]$ and quadratic radial
 potential $\Psi \in \QQ[x,y]$ by
 \begin{align}
@@ -342,9 +347,11 @@ $0 = \operatorname{div}(w S) = (m+1) S$ forces $S = 0$. Since a univariate
 polynomial of degree $m+1 \le 6$ is uniquely fixed by its values at $t = 0, 1,
 \dots, 6$, checking~\eqref{eq:euler-id} and~\eqref{eq:div-id} at $(1, t)$ for
 $m \in \{1,\dots,5\}$ and $t \in \{0,\dots,6\}$ establishes polynomial identity
-over $\QQ[x,y]$. This exact integer check is verified both in the Lean~4.36.0
-kernel (\texttt{WitnessRational.coefficients}) and by direct bivariate expansion
-over $\QQ$ in \texttt{verifier/verify\_h5\_52.py}.
+over $\QQ[x,y]$. This exact integer check is verified in the Lean~4.36.0
+kernel (\texttt{WitnessRational.coefficients}), by direct bivariate expansion
+over $\QQ$ in \texttt{python/field\_rational.py} (and
+\texttt{verifier/verify\_h5\_52.py}), and by exact $6 \times 6$ grid
+interpolation in \texttt{julia/field\_rational.jl}.
 \end{proof}
 
 \begin{remark}[Pfaffian Differential Form]
@@ -569,12 +576,12 @@ certified cubic moment bounds
   \pm \sigma I_0(h_* \pm r_*) > 10^{-58}, \qquad
   \sigma I_0'(E) > 10^{-39} \quad (|E - h_*| \le r_*),
 \]
-where $\sigma \in \{+1, -1\}$ is the sign recorded in \texttt{lean/Input.lean}
-and verified in \texttt{QuinticRecord.\allowbreak fixedOrderedSigns}. It remains
-only to verify that the quintic
+where $\sigma \in \{+1, -1\}$ is the sign in \texttt{lean/\allowbreak Input.lean}
+certified by \texttt{Quintic52.\allowbreak orderedSigns}. It remains only
+to verify that the quintic
 terms~\eqref{eq:scale1-alpha-diff}--\eqref{eq:scale1-D-diff} satisfy
-$|\alpha - \alpha_0| < 10^{-80}$ and $|D - D_0|, |\nabla (D - D_0)| < 10^{-80}$
-on $|\xi|_\infty \le 101$.
+$|\alpha - \alpha_0| < 10^{-80}$ and
+$|D - D_0|, |\nabla (D - D_0)| < 10^{-80}$ on $|\xi|_\infty \le 101$.
 
 From~\eqref{eq:rd-bounds} and $p \approx 0.9786 < 1$, the row sums of
 $U_r(\xi_1, \xi_2) = (r_d \xi_1, \xi_2 - p \xi_1)$ are bounded by $1$ and $2$,
@@ -1021,9 +1028,9 @@ $\underline{f}_j := \min\bigl(s_j T_{84}^{\mathrm{lo}}(r_j + 0.01) - \mathcal{E}
 
 \begin{theorem}[Uniform Certification of All $22$ Remote Strips]
   \label{thm:remote-22}
-  For every $j \in \{1, \dots, 22\}$, exact integer arithmetic---verified both
-  in \texttt{Remote.\allowbreak allRemoteSlopes} (Lean~4.36.0) and in
-  \texttt{verifier/\allowbreak verify\_h5\_52.py}---certifies
+  For every $j \in \{1, \dots, 22\}$, exact integer arithmetic---verified in
+  \texttt{Remote.\allowbreak allRemoteSlopes} (Lean~4.36.0), in
+  \texttt{python/\allowbreak disk.py}, and in \texttt{julia/\allowbreak disk.jl}---certifies
   \begin{equation}
     \label{eq:remote-22-mins}
     \begin{aligned}
@@ -1032,12 +1039,15 @@ $\underline{f}_j := \min\bigl(s_j T_{84}^{\mathrm{lo}}(r_j + 0.01) - \mathcal{E}
       \underline{h}_j &\ge 6.633851 \times 10^{-48} > 10^{-48}.
     \end{aligned}
   \end{equation}
-  In addition, an independent direct $N = 4{,}096$ radius-bracketing computation
+  In addition, independent direct $N = 4{,}096$ radius-bracketing computations
   (solving~\eqref{eq:R-implicit} at every quadrature node with rigorous interval
   bracketing $g_{\mathrm{lo}} < 1 < g_{\mathrm{hi}}$ and verifying radial
-  monotonicity $4q - 5 t R P_5 - 6 t^2 R^2 P_6 > 0$) independently certifies all
-  $44$ strip faces $r_j \pm 0.01$ at both $16{,}384$-bit ($4{,}932$-digit) and
-  $32{,}768$-bit ($9{,}864$-digit) interval precision, confirming
+  monotonicity $4q - 5 t R P_5 - 6 t^2 R^2 P_6 > 0$) certify all $44$ strip faces
+  $r_j \pm 0.01$ via $4{,}096$-bit Arb (\texttt{python/disk.py --faces}),
+  $460$-bit \texttt{mpmath.iv} (\texttt{python/remote.py}), and $448$-bit
+  pure-integer dyadic \texttt{Box} arithmetic (\texttt{julia/remote.jl}), with
+  the latter two matching byte-for-byte on \texttt{data/bounds\_h5.tsv} (and
+  cross-checked at $16{,}384$-bit and $32{,}768$-bit precision), confirming
   $\min |G(r_j \pm 0.01)| \ge 1.491214 \times 10^{-48}$ and
   $\min |G(r_j \pm 0.01) + \frac{r_j \pm 0.01}{2} G'(r_j \pm 0.01)|
   \ge 1.136122 \times 10^{-46}$ across all $44$ faces.
@@ -1142,17 +1152,66 @@ $52$ disjoint hyperbolic limit cycles across Scale~1 and Scale~2.
   \label{fig:phase52}
 \end{figure}
 
-\section{Formal Kernel Verification in Lean 4.36.0 and Reproducibility}
+\section{Triple-Independent Verification and Lean 4.36.0 Formalization}
 \label{sec:lean}
 
-Every finite algebraic, polynomial, Taylor-remainder, strip-inequality, and
-combinatorial component of the proof is independently verified inside the trusted
-kernel of Lean~4.36.0 (toolchain \texttt{leanprover/\allowbreak lean4:v4.36.0})
-in the self-contained directory \texttt{lean/}, using \texttt{decide +kernel}
-with zero external dependencies, zero \texttt{sorry}, zero \texttt{native\_decide},
-and zero custom axioms. Running \texttt{lake build \&\& lake env lean Audit.lean}
-completes in under $15$ seconds and produces the exact axiom report summarized in
-Table~\ref{tab:lean}.
+Every computational, algebraic, polynomial, interval-analytic, and combinatorial
+step of the proof is independently verified by three separate software stacks
+whose outputs are cross-checked byte-for-byte in a five-job continuous
+integration workflow (\texttt{.github/\allowbreak workflows/\allowbreak ci.yml}):
+
+\begin{enumerate}
+  \item {\emergencystretch=2em\textbf{Python / Arb (\texttt{python-flint}) and \texttt{mpmath} intervals}
+    (\texttt{python/}, \texttt{tests/}, and
+    \texttt{verifier/\allowbreak verify\_h5\_52.py}):
+    checks all five Scale-1 sections (\texttt{sections.py}), exact degree-$8$
+    critical-point elimination (\texttt{critical.py}), exact rational quintic
+    reconstruction over $\QQ[x,y]^2$ (\texttt{field\_\allowbreak rational.py}),
+    all $35$ fixed-scale closed level ovals in
+    \texttt{data/\allowbreak arcs.txt.gz} (\texttt{verify.py}), both
+    gradient covers (\texttt{cover.py}), all $30$ local Picard--Fuchs systems
+    in \texttt{data/\allowbreak centers.txt.gz} (\texttt{hyperbolic.py}), all
+    $309$ Taylor coefficients in \texttt{data/\allowbreak taylor\_h5.tsv} via
+    \texttt{arb\_poly} Newton inversion plus direct $4{,}096$-bit Arb
+    bracketing of all $44$ remote faces (\texttt{disk.py}), direct $460$-bit
+    \texttt{mpmath.iv} quadrature of all $44$ remote faces in
+    \texttt{data/\allowbreak bounds\_h5.tsv} (\texttt{remote.py}), both
+    $1{,}326$-pair reports (\texttt{explicit.py}, \texttt{pairs.py}), and $20$
+    unit tests (\texttt{tests/}).\par}
+  \item \textbf{Zero-package pure-stdlib Julia} (\texttt{julia/}):
+    independently re-verifies every stage using only the Julia standard library
+    (\texttt{BigInt}, \texttt{Rational\{BigInt\}}, and \texttt{LinearAlgebra})
+    with zero external packages: exact rational sections and Sturm
+    critical-point elimination (\texttt{sections.jl}), exact $6 \times 6$ grid
+    verification of $(f,g) \in \QQ[x,y]^2$
+    (\texttt{field\_\allowbreak rational.jl}), exact integer-arc integrals across
+    all $35$ levels (\texttt{verify.jl}), exact rational Bernstein gradient
+    covers (\texttt{cover.jl}), exact integer-residual Picard--Fuchs systems
+    (\texttt{hyperbolic.jl}), zero-float $832$-bit directed-rounding integer
+    Lagrange--B\"{u}rmann Taylor expansion (\texttt{disk.jl}, matching
+    \texttt{data/\allowbreak taylor\_h5.tsv} byte-for-byte), zero-float
+    $448$-bit dyadic bracketing quadrature of all $44$ remote faces
+    (\texttt{remote.jl}, matching \texttt{data/\allowbreak bounds\_h5.tsv}
+    byte-for-byte), and both $1{,}326$-pair reports (\texttt{explicit.jl},
+    \texttt{pairs.jl}).
+  \item \textbf{Self-contained Lean~4.36.0 kernel proof} (\texttt{lean/}):
+    bound directly to \texttt{data/} via \texttt{lean/\allowbreak bind.py} with
+    zero external dependencies, zero \texttt{sorry}, zero \texttt{admit}, zero
+    \texttt{native\_decide}, and zero custom axioms. Running
+    \texttt{lake build} and \texttt{lake env lean Audit.lean} completes in
+    seconds and verifies all $21$ theorems summarized in Table~\ref{tab:lean},
+    while \texttt{Report.lean} and \texttt{ExplicitReport.lean} emit both
+    $1{,}326$-pair certificates directly from the Lean kernel, matching Python
+    and Julia by identical SHA-256 digests:
+    \begin{itemize}
+      \item \texttt{data/\allowbreak strip\_pairs\_h5.tsv}: $666$ \texttt{energy} pairs
+        ($435$ fixed--fixed $+ 231$ remote--remote) and $660$ \texttt{spatial}
+        pairs ($30 \times 22$ cross-scale);
+      \item \texttt{data/\allowbreak pairs\_h5.csv}: $381$ \texttt{gap} $+$ $44$
+        \texttt{touch} $+$ $10$ \texttt{rectangle} $+$ $660$ \texttt{scale}
+        $+$ $231$ \texttt{remote} $= 1{,}326$ open return-bracket pairs.
+    \end{itemize}
+\end{enumerate}
 
 \begin{table}[htbp]
   \centering
@@ -1161,51 +1220,40 @@ Table~\ref{tab:lean}.
     \texttt{Audit.lean} (zero \texttt{sorry}, zero \texttt{native\_decide}).}
   \label{tab:lean}
   \scriptsize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{1.8pt}
   \begin{tabular}{@{}lll@{}}
     \toprule
-    Lean Module & Verified Theorem(s) & Reported Axioms \\
+    Lean Module(s) & Verified Theorem(s) & Reported Axioms \\
     \midrule
-    \texttt{Input.lean} & Base params ($13$), remote params ($23$), roots ($22$), levels & (data module) \\
-    \texttt{FixedData.lean} & $309$ certified Lagrange Taylor rows ($\mathrm{UNIT} = 10^{80}$) & (data module) \\
-    \texttt{RationalData.lean} & Exact $220$-digit $r_d$ and $40$ scaled rational monomials & (data module) \\
+    \texttt{Input}, \texttt{FixedData}, & Exact integer bindings generated and verified & (data modules via \\
+    \texttt{RationalData} & against \texttt{data/} by \texttt{lean/bind.py} & \texttt{bind.py}) \\
     \texttt{RationalField.lean} & \texttt{WitnessRational.coefficients}: $r_d$ bounds, $40$ terms, & \texttt{[propext, Classical.choice,} \\
       & $12$ deg-$5$ terms, Euler \& div.\ identities ($m=1..5$) & \texttt{Quot.sound]} \\
-    \texttt{Slope.lean} & \texttt{Remote.tail}: $309$ rows valid + finite tails ($m=85..308$) & \texttt{[propext, Classical.choice,} \\
-      & $< 10^{-64}$ (value) and $< 10^{-63}$ (derivative) & \texttt{Quot.sound]} \\
-    \texttt{Slope.lean} & \texttt{Remote.allRemoteSlopes}: all $22$ strips satisfy & \texttt{[propext]} \\
-      & $|G'| > 10^{-48}$, $|G + \frac{1}{2}X_* G'| > 10^{-48}$, $|G(r_j \pm 0.01)| > 10^{-49}$ & \\
-    \texttt{QuinticRecord.lean} & \texttt{fixedOrderedSigns} ($30$ alternating fixed levels) & \texttt{[propext, Classical.choice,} \\
-      & & \texttt{Quot.sound]} \\
-    \texttt{QuinticRecord.lean} & \texttt{fixedTotal} ($=30$), \texttt{remoteOrdering} ($22$ strips), & \emph{none} (pure kernel) \\
-      & \texttt{recordH5} ($30 + 22 = 52$, $435 + 231 + 660 = 1{,}326$) & \\
+    \texttt{Pairs.lean} & \texttt{Separation.rectangle} (Bernstein barrier), & \texttt{[propext]} \\
+      & \texttt{classification} ($1{,}326$ pairs), \texttt{pairCertificate} & \\
+    \texttt{Slope.lean} & \texttt{Remote.tail} ($309$ rows + $m=85..308$ tails), & \texttt{[propext, Classical.choice,} \\
+      & \texttt{Remote.allRemoteSlopes} ($22$ strips, $44$ faces) & \texttt{Quot.sound]} / \texttt{[propext]} \\
+    \texttt{Explicit.lean} & \texttt{Fixed.stability} ($52$ strips $= 26{+}26$), \texttt{separation}, & \texttt{[propext, Classical.choice,} \\
+      & \texttt{charts} (Scale-1/2 + $r_d$ budgets), \texttt{transfer} & \texttt{Quot.sound]} / \emph{none} \\
+    \texttt{Quintic52.lean} & \texttt{orderedSigns}, \texttt{splitCount}, \texttt{totalCount}, \texttt{radialWeight}, & \texttt{[propext, Classical.choice,} \\
+      & \texttt{coefficientBounds}, \texttt{outerSigns} ($44$ faces), \texttt{angularData}, & \texttt{Quot.sound]} / \emph{none} \\
+      & \texttt{angularBounds}, \texttt{strip}, \texttt{trapezoidBudget}, \texttt{recordH5} & \\
+    \texttt{Report}, \texttt{ExplicitReport} & Emit \texttt{pairs\_h5.csv} \& \texttt{strip\_pairs\_h5.tsv} & (verified by SHA-256) \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\subsection*{Scope of Formalization and Independent Verification}
-The Lean~4.36.0 kernel certifies: (i) the rational bounds~\eqref{eq:rd-bounds} on
-$r_d$; (ii) the exact $40$-monomial expansion of $(f,g) \in \QQ[x,y]^2$ and its
-Euler angular and degree-$4$ divergence identities across all degrees
-$m = 1, \dots, 5$; (iii) validity of all $309$ Taylor enclosure rows and exact
-finite tail bounds for $m = 85, \dots, 308$; (iv) exact integer translation of
-$T_{84}$ and uniform strip-wide face, slope, and hyperbolicity inequalities across
-all $22$ remote strips; and (v) the sign alternation, strict ordering, and
-$1{,}326$-pair disjointness arithmetic yielding $30 + 22 = 52$. The complex-tile
-Rouch\'{e} verification, the $512$-bit/$16{,}384$-bit/$32{,}768$-bit interval
-quadratures, the fixed-scale cubic base bounds of~\cite{BesevicCubic30}, and the
-analytic return-map estimates of Sections~\ref{sec:return}--\ref{sec:rouche}
-constitute the analytic and interval-arithmetic components of the proof.
-
-In addition, the repository includes a standalone, zero-dependency Python~3
-standard-library verifier (\texttt{verifier/verify\_h5\_52.py}) that independently
-reconstructs $(f,g) \in \QQ[x,y]^2$ from the raw parameter files via exact
-bivariate rational polynomial arithmetic (\texttt{fractions.Fraction}), confirms
-exact agreement with all $40$ rows of \texttt{data/field\_rational\_h5.tsv},
-verifies all $52$ strips and all $1{,}326$ pairs in \texttt{data/strip\_pairs\_h5.tsv},
-re-evaluates all $309$ Taylor rows and $22$ translated remote strips in exact
-integer arithmetic, and checks bit-for-bit equality between \texttt{data/} and the
-Lean~4 input files in under $0.05$ seconds.
+\subsection*{Scope of Formalization}
+The Lean~4.36.0 kernel certifies every finite algebraic, polynomial, Bernstein
+positivity, Taylor-remainder, strip-inequality, chart/transfer-budget, and
+$1{,}326$-pair combinatorial claim in the proof, and emits both complete
+$1{,}326$-pair certificates directly from kernel definitions. The complex-tile
+Rouch\'{e} verification, the fixed-scale arc and Picard--Fuchs certifications,
+the $512$-bit/$832$-bit/$4{,}096$-bit interval quadratures, and the analytic
+ODE return-map theorems of Sections~\ref{sec:return}--\ref{sec:rouche} are
+independently certified by both the Python/Arb+\texttt{mpmath} and pure-stdlib
+Julia stacks and cross-checked against the exact SHA-256 manifest
+\texttt{data/SHA256SUMS}.
 
 \begin{thebibliography}{9}
 
@@ -1298,10 +1346,10 @@ r_d     = 0.240916445827578093600838974978035209132618253148794649167
 
 \subsection*{A.2. Base Cubic Parameters}
 The $13$ exact $90$-digit rational parameters stored in
-\texttt{data/\allowbreak params\_cubic30.txt} (ordered as
+\texttt{data/\allowbreak params.txt} (ordered as
 $p, k, g, d, u, v, b, L, N, X, Y, T, C$) are:
 \begingroup\fontsize{7.2}{9.2}\selectfont
-\verbatiminput{../data/params_cubic30.txt}
+\verbatiminput{../data/params.txt}
 \endgroup
 
 \subsection*{A.3. Remote Quintic Parameters}

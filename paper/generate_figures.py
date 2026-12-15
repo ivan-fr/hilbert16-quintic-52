@@ -248,7 +248,7 @@ def make_fig1() -> None:
 
 def make_fig2() -> None:
     print("Generating fig2_h5_phase_strips_52.pdf ...")
-    params = [float(x) for x in (DATA / "params_cubic30.txt").read_text(encoding="utf-8").splitlines() if x.strip()]
+    params = [float(x) for x in (DATA / "params.txt").read_text(encoding="utf-8").splitlines() if x.strip()]
     remote = [float(x) for x in (DATA / "remote_h5.txt").read_text(encoding="utf-8").splitlines() if x.strip()]
     roots = load_roots()
     p, k, g, d, u, v, b = params[:7]

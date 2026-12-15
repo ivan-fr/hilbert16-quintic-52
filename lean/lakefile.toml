@@ -1,5 +1,18 @@
 name = "quintic52"
-defaultTargets = ["QuinticRecord"]
+defaultTargets = ["Quintic52"]
+
 [[lean_lib]]
-name = "QuinticRecord"
-roots = ["Input", "FixedData", "RationalData", "Slope", "RationalField", "QuinticRecord", "Audit"]
+name = "Quintic52"
+roots = [
+  "Input",
+  "FixedData",
+  "RationalData",
+  "RationalField",
+  "Pairs",
+  "Slope",
+  "Explicit",
+  "Quintic52",
+  "Report",
+  "ExplicitReport",
+  "Audit"
+]
