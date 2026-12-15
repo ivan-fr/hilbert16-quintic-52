@@ -1,0 +1,5 @@
+name = "quintic52"
+defaultTargets = ["QuinticRecord"]
+[[lean_lib]]
+name = "QuinticRecord"
+roots = ["Input", "FixedData", "RationalData", "Slope", "RationalField", "QuinticRecord", "Audit"]

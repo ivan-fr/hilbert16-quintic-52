@@ -1,0 +1,134 @@
+name: Verify H(5) >= 52 Certificate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lean4:
+    name: Lean 4.36.0 Kernel Proof & Axiom Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Build Lean 4 project and run Audit.lean
+        working-directory: lean
+        run: |
+          lake build
+          lake env lean Audit.lean > ../axioms.out
+          cat ../axioms.out
+
+      - name: Strict nested-comment forbidden-token and axiom audit
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          def strip_lean_comments(src: str) -> str:
+              out = []
+              i = 0
+              n = len(src)
+              depth = 0
+              in_str = False
+              while i < n:
+                  if depth == 0 and in_str:
+                      if src[i] == '\\' and i + 1 < n:
+                          i += 2
+                          continue
+                      if src[i] == '"':
+                          in_str = False
+                      i += 1
+                      continue
+                  if depth == 0 and src[i] == '"':
+                      in_str = True
+                      i += 1
+                      continue
+                  if src[i:i+2] == '/-':
+                      depth += 1
+                      i += 2
+                      continue
+                  if depth > 0 and src[i:i+2] == '-/':
+                      depth -= 1
+                      i += 2
+                      continue
+                  if depth == 0 and src[i:i+2] == '--':
+                      nl = src.find('\n', i)
+                      if nl == -1:
+                          break
+                      out.append('\n')
+                      i = nl + 1
+                      continue
+                  if depth == 0:
+                      out.append(src[i])
+                  i += 1
+              return ''.join(out)
+
+          forbidden = re.compile(r'\b(sorry|sorryAx|admit|axiom|native_decide|bv_decide|implemented_by|extern)\b')
+          for p in sorted(pathlib.Path('lean').glob('*.lean')):
+              cleaned = strip_lean_comments(p.read_text(encoding='utf-8'))
+              if p.name == 'Audit.lean':
+                  # Audit.lean intentionally contains #print axioms
+                  cleaned = re.sub(r'#print\s+axioms\b', '', cleaned)
+              m = forbidden.search(cleaned)
+              if m:
+                  print(f'ERROR: forbidden token {m.group(0)!r} in {p}')
+                  sys.exit(1)
+
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          axioms_txt = pathlib.Path('axioms.out').read_text(encoding='utf-8')
+          expected_theorems = [
+              'WitnessRational.coefficients',
+              'Remote.tail',
+              'Remote.allRemoteSlopes',
+              'QuinticRecord.fixedOrderedSigns',
+              'QuinticRecord.fixedTotal',
+              'QuinticRecord.remoteOrdering',
+              'QuinticRecord.recordH5',
+          ]
+          for thm in expected_theorems:
+              assert f"'{thm}'" in axioms_txt, f"Missing theorem {thm} in Audit.lean output"
+          for line in axioms_txt.splitlines():
+              m = re.search(r'depends on axioms:\s*\[(.*?)\]', line)
+              if m:
+                  used = {x.strip() for x in m.group(1).split(',') if x.strip()}
+                  bad = used - allowed
+                  if bad:
+                      print(f'ERROR: disallowed axioms {bad} in line: {line}')
+                      sys.exit(1)
+          print('PASS: zero forbidden tokens and strictly standard axioms only.')
+          PY
+
+  verifier:
+    name: Zero-Dependency Python 3 Verifier
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run standalone exact-rational verifier
+        run: python3 verifier/verify_h5_52.py
+
+  paper:
+    name: Compile AMS LaTeX Manuscript (Tectonic)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Tectonic
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://drop-sh.fullyjustified.net | sh
+          sudo mv tectonic /usr/local/bin/tectonic
+
+      - name: Compile Hilbert16_Quintic_52.tex
+        working-directory: paper
+        run: |
+          tectonic -X compile Hilbert16_Quintic_52.tex
+          test -s Hilbert16_Quintic_52.pdf
