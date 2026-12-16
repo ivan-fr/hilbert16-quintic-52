@@ -71,7 +71,7 @@ def main() -> int:
         + emit("bounds", "Nat × Int × Int", bounds_raw)
     )
 
-    # 2. FixedData.lean: triple, taylor (309 rows), centers (30 rows), published (52 strips scaled by 10^224)
+    # 2. FixedData.lean: triple, taylor (309 rows), centers (30 rows), published (52 strips), rouche (22 rows)
     witness_rows = rows(data, "witness_h5.tsv")
     assert [k for k, _ in witness_rows] == ["delta", "eta", "epsilon", "d", "r_d"]
     assert witness_rows[3][1] == params_raw[3]
@@ -100,11 +100,41 @@ def main() -> int:
     ]
     assert len(published_raw) == 52
 
+    expected_rouche_keys = [
+        "tiles",
+        "arcs_per_tile",
+        "total_checks",
+        "rho",
+        "t_disk",
+        "x_eval",
+        "r_cauchy",
+        "taylor_order",
+        "n_quad",
+        "eta_28_count",
+        "eta_36_count",
+        "eta_43_count",
+        "eta_50_count",
+        "eta_57_count",
+        "q_re_min",
+        "q_abs_min",
+        "rouche_margin_min",
+        "m_int_max",
+        "x_disk_min",
+        "fourier_tail_max",
+        "cauchy_val_max",
+        "cauchy_der_max",
+    ]
+    rouche_rows = rows(data, "rouche_h5.tsv")
+    assert [r[0] for r in rouche_rows] == expected_rouche_keys
+    rouche_raw = [(int(n), int(d)) for _, n, d in rouche_rows]
+    assert len(rouche_raw) == 22
+
     fixed_src = (
         emit("triple", "Int", [scaled(v, 240) for _, v in witness_rows[:3]])
         + emit("taylor", "Nat × Int × Int", taylor_raw)
         + emit("centers", "Nat × Nat × Int × Int", centers_raw)
         + emit("published", "Nat × Nat × Int × Int × Int", published_raw)
+        + emit("rouche", "Int × Int", rouche_raw)
     )
 
     # 3. RationalData.lean: sqrtDRat (scaled by 10^220) and 40 rationalTerms (scaled by Mq = 60 * 10^1920)

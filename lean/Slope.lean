@@ -59,4 +59,33 @@ theorem allRemoteSlopes :
     (rootNums.zipIdx.all fun (rn, idx) => checkStrip idx rn) = true := by
   decide +kernel
 
+-- Kernel-verified audit of the 4,096-tile x 128-arc complex-strip Rouche certificate
+-- bound from data/rouche_h5.tsv, together with derived Fourier and Cauchy Taylor tails.
+theorem roucheBudgets :
+    rouche.length = 22 ∧
+    rouche[0]! = (4096, 1) ∧ rouche[1]! = (128, 1) ∧ rouche[2]! = (524288, 1) ∧
+    rouche[0]!.1 * rouche[1]!.1 = rouche[2]!.1 ∧
+    rouche[3]! = (1, 20) ∧ rouche[4]! = (127, 100) ∧ rouche[5]! = (605, 100) ∧
+    rouche[6]! = (1, 20) ∧ rouche[7]! = (308, 1) ∧ rouche[8]! = (4096, 1) ∧
+    rouche[9]!.1 + rouche[10]!.1 + rouche[11]!.1 + rouche[12]!.1 + rouche[13]!.1 = 4096 ∧
+    -- Positivity of Re(q) and |q| across all 4,096 complex tiles on |Im(z)| <= 0.05:
+    rouche[14]!.1 * 10000 ≥ 5650 * rouche[14]!.2 ∧
+    rouche[15]!.1 * 10000 ≥ 5399 * rouche[15]!.2 ∧
+    -- Minimum Rouche margin across all 524,288 tile-arc checks (>= 0.20 >> 0.0168):
+    rouche[16]!.1 * 10000 ≥ 168 * rouche[16]!.2 ∧
+    rouche[16]!.1 * 5 ≥ rouche[16]!.2 ∧
+    -- Integrand bound M_int <= 21 < 22.3 and disk radius X_disk >= 9.72:
+    rouche[17]!.1 * 10 ≤ 223 * rouche[17]!.2 ∧
+    rouche[17]!.1 ≤ 21 * rouche[17]!.2 ∧
+    rouche[18]!.1 * 100 ≥ 972 * rouche[18]!.2 ∧
+    127^2 * (10^110 : Int) * rouche[18]!.2 ≥ 100^2 * remote[22]! * rouche[18]!.1 ∧
+    -- Exact Fourier and Cauchy Taylor tail inequalities derived from bound M_int and X_disk:
+    2 * rouche[17]!.1 * 10^82 < (7^102 - 1) * rouche[17]!.2 ∧
+    rouche[19]!.1 * 10^87 < 5 * rouche[19]!.2 ∧
+    rouche[17]!.1 * 605^309 * 972 * 10^61 < rouche[17]!.2 * 972^309 * (972 - 605) ∧
+    20 * rouche[17]!.1 * 605^309 * 972 * 10^59 < rouche[17]!.2 * 972^309 * (972 - 605) ∧
+    rouche[20]!.1 * 10^64 < 125 * rouche[20]!.2 ∧
+    rouche[21]!.1 * 10^62 < 25 * rouche[21]!.2 := by
+  decide +kernel
+
 end Remote

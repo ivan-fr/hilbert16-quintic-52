@@ -106,4 +106,57 @@ theorem transfer :
     -- Remote-scale multiplier bound |log mu| > 10^-171 (from |I_0'| > 10^-46, m_trav = 1):
     10^74 > 10^69 + logErr := by decide +kernel
 
+-- Exact integer/rational verification of Scale-1 quintic perturbation and persistence bounds
+-- on |xi|_inf <= 101 (lambda in {1, 10^-18}, delta = 10^-240, eps = 10^-120):
+--   |alpha - alpha_0| < 10^-89 < 10^-80, |D - D_0| < 10^-210 < 10^-80,
+--   |grad(D - D_0)| < 10^-210 < 10^-80, and |log mu| > 10^-163.
+theorem scale1Transfer :
+    2 * normAbs (remote.take 6) < rRem ∧
+    10 * normAbs ((remote.drop 6).take 7) < rRem ∧
+    normAbs ((remote.drop 13).take 4) < 4 * rRem ∧
+    normAbs ((remote.drop 17).take 5) < 2 * rRem ∧
+    -- Polynomial envelopes on |U_r xi|_inf <= 202:
+    404^5 < 2 * 10^13 ∧ 404^6 < 10^16 ∧ 4 * 404^3 < 3 * 10^8 ∧ 2 * 404^4 < 6 * 10^10 ∧
+    -- |alpha - alpha_0| < 10^-102 * 10^12 + 10^-324 * 10^14 + 10^-222 * 10^11 < 10^-89 < 10^-80:
+    10^234 + 10^14 + 10^113 < 10^235 ∧ (10^235 : Nat) < 10^244 ∧
+    -- |D - D_0| < 2 * 10^-222 * 3 * 10^8 + 2 * 10^-444 * 6 * 10^10 < 10^-210 < 10^-80:
+    6 * 10^230 + 12 * 10^10 < 10^234 ∧ (10^234 : Nat) < 10^364 ∧
+    -- |grad(D - D_0)| < 2 * 10^-222 * 10^6 + 2 * 10^-444 * 10^8 < 10^-210 < 10^-80:
+    2 * 10^228 + 2 * 10^8 < 10^234 ∧
+    -- Primitive Floquet multiplier lower bound |log mu| > 10^-163:
+    10^81 > 2000 * 10^77 + logErr := by decide +kernel
+
+-- Exact integer/rational verification of the corrected Scale-2 transfer bounds on |z|_inf <= 1.3:
+--   |tau| < 13 * 10^-220, |grad chi| < 6 * 10^-216 < 10^-215, |alpha_nonex| < 10^-215,
+--   |alpha - alpha_0| <= |alpha_nonex| + eps^-1 |grad chi| < 10^-95 < 10^-80,
+--   |D - D_0| < 10^-210 < 10^-80, |grad(D - D_0)| < 10^-210 < 10^-80;
+--   direct Theorem 3.1 error (< 10^-73, < 10^-60) is far below smallest face (1.491e-48) and slope;
+--   exact-differential cancellation sharpens return-map error to < 10^-110 (disp) and < 10^-108 (mult).
+def bSharp : Nat := 2 * 7 * 2 * 100
+def kSharp : Nat := 200 * 10
+def kESharp : Nat := 400 * 10 * 10 + 200 * 10 * 30
+def bFormSharp : Nat := 10 * 100
+
+theorem scale2Transfer :
+    -- Rationalization 1/5 < r_d < 1/4, 0 < d - r_d^2 < 10^-220, |tau| < (25/2)*10^-220 < 13*10^-220:
+    20 * sqrtDRat > 4 * (10^220 : Int) ∧ 4 * sqrtDRat < (10^220 : Int) ∧
+    0 < params[3]! * (10^350 : Int) - sqrtDRat^2 ∧
+    params[3]! * (10^350 : Int) - sqrtDRat^2 < (10^220 : Int) ∧
+    (25 : Nat) < 2 * 13 ∧
+    -- |grad chi| < 6 * 10^-216 < 10^-215 (scaled by 10^480):
+    10^245 + 10^4 + 52000 * 10^260 < 6 * 10^264 ∧ (6 * 10^264 : Nat) < 10^265 ∧
+    -- |alpha_nonex| < 10^-215 (scaled by 10^240):
+    10^4 + 260 * 10^20 < 10^25 ∧
+    -- |alpha - alpha_0| <= |alpha_nonex| + eps^-1 * |grad chi| < 10^-95 < 10^-80 (scaled by 10^215):
+    1 + 6 * 10^119 < 10^120 ∧ (10^120 : Nat) < 10^135 ∧
+    -- |D - D_0|, |grad(D - D_0)| < 10^-210 < 10^-80 (scaled by 10^240):
+    10^3 + 100 * 13 * 10^20 < 10^30 ∧ (10^30 : Nat) < 10^160 ∧
+    -- Direct Theorem 3.1 bounds (< 10^-73, < 10^-60) << smallest remote face (> 10^-48) & slope (> 1.7e-46):
+    disp < 10^47 ∧ logErr < 10^60 ∧
+    26 * 27 * 1491 > 1000000 ∧ 26 * 6633 > 170000 ∧
+    -- Sharpened Scale-2 return-map displacement (< 10^-110) and multiplier (< 10^-108) errors:
+    7 * (2 + kSharp * bSharp * 10^95) < 10^105 ∧
+    7 * (10 + kESharp * bSharp * 10^90 + 2 * bFormSharp * kSharp * 10^90) < 10^102 := by
+  decide +kernel
+
 end Fixed

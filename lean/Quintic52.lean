@@ -107,7 +107,8 @@ theorem strip :
 theorem trapezoidBudget :
     51^100 > 7 * 50^100 ∧ 7^102 > 46 * 10^82 + 1 ∧ 102 * 2 * 20 < 4096 := by decide +kernel
 
--- Unified master theorem certifying H(5) >= 52 over Q with all 1,326 pairwise separations.
+-- Unified master theorem certifying H(5) >= 52 over Q with all 1,326 pairwise separations,
+-- 524,288-check Rouche analyticity budgets, and Scale-1/Scale-2 persistence transfer inequalities.
 theorem recordH5 :
     counts.sum + rootNums.length = 52 ∧
     Separation.bands.length = 52 ∧
@@ -123,7 +124,11 @@ theorem recordH5 :
     bounds.length = 44 ∧ strictRows = true ∧
     Remote.tableOK = true ∧
     (rootNums.zipIdx.all fun (rn, idx) => Remote.checkStrip idx rn) = true ∧
-    rationalTerms.length = 40 :=
+    rationalTerms.length = 40 ∧
+    rouche[2]! = (524288, 1) ∧
+    (1 + 6 * 10^119 < (10^120 : Nat)) ∧
+    (7 * (2 + Fixed.kSharp * Fixed.bSharp * 10^95) < (10^105 : Nat)) ∧
+    (10^234 + 10^14 + 10^113 < (10^235 : Nat)) :=
   ⟨by decide,
    Separation.classification.1,
    Fixed.stability.2.2.2.2.2.2.1,
@@ -139,6 +144,10 @@ theorem recordH5 :
    outerSigns.2.1,
    Remote.tail.2.1,
    Remote.allRemoteSlopes.2,
-   WitnessRational.coefficients.2.2.2.2.1⟩
+   WitnessRational.coefficients.2.2.2.2.1,
+   Remote.roucheBudgets.2.2.2.1,
+   Fixed.scale2Transfer.2.2.2.2.2.2.2.2.1,
+   Fixed.scale2Transfer.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
+   Fixed.scale1Transfer.2.2.2.2.2.2.2.2.1⟩
 
 end Quintic52

@@ -4,10 +4,13 @@
 'Separation.pairCertificate' depends on axioms: [propext]
 'Remote.tail' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Remote.allRemoteSlopes' depends on axioms: [propext]
+'Remote.roucheBudgets' depends on axioms: [propext]
 'Fixed.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Fixed.separation' depends on axioms: [propext]
 'Fixed.charts' depends on axioms: [propext]
 'Fixed.transfer' does not depend on any axioms
+'Fixed.scale1Transfer' does not depend on any axioms
+'Fixed.scale2Transfer' depends on axioms: [propext]
 'Quintic52.orderedSigns' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Quintic52.splitCount' does not depend on any axioms
 'Quintic52.totalCount' does not depend on any axioms

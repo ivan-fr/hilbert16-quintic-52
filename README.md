@@ -33,7 +33,7 @@ $$\dot{x} = f(x, y) = -\partial_y K_{\delta, r}(x, y) + \varepsilon x R_{\delta,
 
 - **Exact degree 5 over $\mathbb{Q}$**: `40` nonzero rational monomials (`20` in $f$, `20` in $g$, `12` degree-5 terms) recorded in exact reduced numerator/denominator form in [`data/field_rational_h5.tsv`](data/field_rational_h5.tsv).
 - **Scale 1 (Fixed bounded scale, 30 cycles)**: Preserves all `30` hyperbolic limit cycles (`15` attracting, `15` repelling) across five disjoint period-annulus families (`10 + 12 + 5 + 2 + 1 = 30`), independently verified from [`data/arcs.txt.gz`](data/arcs.txt.gz), [`data/levels.tsv`](data/levels.tsv), [`data/centers.tsv`](data/centers.tsv), and [`data/centers.txt.gz`](data/centers.txt.gz).
-- **Scale 2 (Remote scale $|w| \sim \delta^{-1} = 10^{240}$, 22 cycles)**: Realizes `22` concentric strictly alternating hyperbolic limit cycles (`11` attracting, `11` repelling) centered at the rational Chebyshev nodes on $[1.01, 5.99]$ (`data/roots_h5.txt`), with minimum face flux $\ge 1.491 \times 10^{-48}$, minimum strip-wide hyperbolicity factor $\ge 6.634 \times 10^{-48}$, all `44` faces independently enclosed in [`data/bounds_h5.tsv`](data/bounds_h5.tsv), and total ODE transfer error $< 10^{-110}$.
+- **Scale 2 (Remote scale $|w| \sim \delta^{-1} = 10^{240}$, 22 cycles)**: Realizes `22` concentric strictly alternating hyperbolic limit cycles (`11` attracting, `11` repelling) centered at the rational Chebyshev nodes on $[1.01, 5.99]$ (`data/roots_h5.txt`), with `524,288` complex-tile Rouché analyticity checks (`data/rouche_h5.tsv`), minimum face flux $\ge 1.491 \times 10^{-48}$, minimum strip-wide hyperbolicity factor $\ge 6.634 \times 10^{-48}$, all `44` faces independently enclosed in [`data/bounds_h5.tsv`](data/bounds_h5.tsv), global form perturbation $|\alpha - \alpha_0| < 10^{-95} < 10^{-80}$, and sharpened return-map displacement error $< 10^{-110}$ across `131,072` interval collar boxes.
 - **Global disjointness**: All $\binom{52}{2} = 1{,}326$ pairs are strictly separated and emitted identically by Python, Julia, and Lean:
   - [`data/strip_pairs_h5.tsv`](data/strip_pairs_h5.tsv): `666` `energy` (`435` fixed–fixed + `231` remote–remote) + `660` `spatial` (`30 × 22` cross-scale).
   - [`data/pairs_h5.csv`](data/pairs_h5.csv): `381` `gap` + `44` `touch` + `10` `rectangle` + `660` `scale` + `231` `remote`.
@@ -43,7 +43,7 @@ $$\dot{x} = f(x, y) = -\partial_y K_{\delta, r}(x, y) + \varepsilon x R_{\delta,
 ```text
 hilbert16-quintic-52/
 ├── data/
-│   ├── SHA256SUMS                # Cryptographic integrity manifest for all 15 data files
+│   ├── SHA256SUMS                # Cryptographic integrity manifest for all 16 data files
 │   ├── params.txt                # 13 exact 90-digit base cubic parameters
 │   ├── levels.tsv                # 35 fixed-scale energy levels across 5 families
 │   ├── arcs.txt.gz               # Exact polynomial arc certificates for all 35 fixed-scale ovals
@@ -52,6 +52,7 @@ hilbert16-quintic-52/
 │   ├── witness_h5.tsv            # delta, eta, epsilon, d, r_d
 │   ├── remote_h5.txt             # 23 exact 95-digit remote quintic parameters (P5, P6, B3, B4, h)
 │   ├── roots_h5.txt              # 22 remote Chebyshev strip centers (x 100)
+│   ├── rouche_h5.tsv             # Certified 4,096-tile x 128-arc (524,288-check) Rouche summary
 │   ├── field_rational_h5.tsv     # 40 exact rational monomials of (f, g) in Q[x, y]^2
 │   ├── taylor_h5.tsv             # 309 certified Lagrange Taylor enclosures (UNIT = 10^80)
 │   ├── bounds_h5.tsv             # 44 certified remote strip face enclosures (SCALE = 10^64)
@@ -59,7 +60,7 @@ hilbert16-quintic-52/
 │   ├── strip_pairs_h5.tsv        # All 1,326 explicit strip pair separations
 │   └── pairs_h5.csv              # All 1,326 open return-bracket pair classifications
 ├── python/                       # Modular Python / Arb (python-flint) + mpmath verifier
-├── tests/                        # 20 mutation & rejection unit tests
+├── tests/                        # 26 mutation, Rouche, transfer & rejection unit tests
 ├── julia/                        # Independent zero-package pure-stdlib Julia verifier
 ├── lean/                         # Self-contained Lean 4.36.0 kernel proof & report emitters
 ├── verifier/
@@ -92,6 +93,8 @@ python python/field_rational.py
 python python/verify.py
 python -m python.cover
 python -m python.hyperbolic | tee signs.txt
+python python/rouche.py | diff -u data/rouche_h5.tsv -
+python python/transfer.py
 python python/disk.py | diff -u data/taylor_h5.tsv -
 python python/disk.py --faces
 python python/remote.py | diff -u data/bounds_h5.tsv -
@@ -106,6 +109,8 @@ julia --startup-file=no julia/field_rational.jl
 julia --startup-file=no julia/verify.jl
 julia --startup-file=no julia/cover.jl
 julia --startup-file=no julia/hyperbolic.jl | tee signs.txt
+julia -t auto --startup-file=no julia/rouche.jl | diff -u data/rouche_h5.tsv -
+julia -t auto --startup-file=no julia/transfer.jl
 julia -t auto --startup-file=no julia/disk.jl | diff -u data/taylor_h5.tsv -
 julia -t auto --startup-file=no julia/remote.jl | diff -u data/bounds_h5.tsv -
 julia --startup-file=no julia/explicit.jl signs.txt | diff -u data/strip_pairs_h5.tsv -
@@ -122,7 +127,13 @@ lake env lean --run ExplicitReport.lean | diff -u ../data/strip_pairs_h5.tsv -
 lake env lean --run Report.lean | diff -u ../data/pairs_h5.csv -
 ```
 
-All 21 verified theorems depend strictly on Lean's standard axioms (`[propext, Classical.choice, Quot.sound]`, or no axioms), with zero `sorry`, zero `admit`, zero `axiom`, and zero `native_decide`.
+All 24 verified theorems depend strictly on Lean's standard axioms (`[propext, Classical.choice, Quot.sound]`, or no axioms), with zero `sorry`, zero `admit`, zero `axiom`, and zero `native_decide`.
+
+## Scope of Formal Verification (Lean 4.36.0 vs. Interval Certification vs. Analytical Proof)
+
+- **Kernel-checked in Lean 4.36.0**: All finite algebraic, polynomial, and rational-inequality claims bound directly from `data/` by `lean/bind.py`: the exact 40-monomial rational quintic field `(f, g)` and its Euler/divergence identities (`WitnessRational.coefficients`), the separating rectangle Bernstein barrier (`Separation.rectangle`), the degree-308 finite Taylor remainder `m = 85..308` (`Remote.tail`), all 22 translated remote strips (`Remote.allRemoteSlopes`), all 44 signed face enclosures (`Quintic52.outerSigns`), the rational Fourier and Cauchy tail budgets derived from the bound `data/rouche_h5.tsv` summary (`Remote.roucheBudgets`), the exact rational Scale-1 and Scale-2 transfer inequalities (`Fixed.scale1Transfer`, `Fixed.scale2Transfer`), and all 1,326 pairwise separations (emitting `pairs_h5.csv` and `strip_pairs_h5.tsv` directly from kernel definitions).
+- **Independently certified by Python/Arb (`python-flint` + `mpmath`) and zero-package zero-float Julia**: All 35 fixed-scale closed level ovals, gradient covers, and 30 local Picard–Fuchs ODE systems; all 524,288 complex-tile Rouché inequalities (`data/rouche_h5.tsv`, byte-for-byte identical between Python/Arb and Julia); all 309 Lagrange–Bürmann Taylor enclosures (`data/taylor_h5.tsv`, byte-for-byte identical); all 44 direct $N = 4{,}096$ radius-bracketing face integrals (`data/bounds_h5.tsv`, byte-for-byte identical, plus 4,096-bit Arb check); and all 131,072 interval sub-boxes of the Scale-2 collar geometry plus exact polynomial perturbation bounds on both scales (`transfer.py` and `transfer.jl`).
+- **Classical analytical proofs in the manuscript**: Continuous-time return-map persistence and Liouville's multiplier formula (Theorem 3.1), Rouché's theorem and the holomorphic implicit function theorem connecting the 524,288 tile checks to holomorphy of $G(X_*)$, Poisson summation and Cauchy remainder formulas, and the Scale-1 base collar geometry cited from the cubic/quartic base constructions.
 
 ### 5. Rebuilding Figures and Manuscript
 ```bash

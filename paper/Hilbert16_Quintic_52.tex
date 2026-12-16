@@ -72,25 +72,29 @@ $G(X_*)$ engineered from a $21$st-order Bautin degeneracy to possess $22$ simple
 alternating zeros at exact rational Chebyshev nodes on $[1.01, 5.99]$.
 
 Rigorous certification combines: (i) an exact complex-tile Rouch\'{e} analyticity
-proof on $4{,}096$ complex intervals establishing an explicit disk of holomorphy
-$X_{\mathrm{disk}} = 9.721589$ with Fourier tail $\le 5.071 \times 10^{-88}$ and
-order-$308$ Cauchy Taylor tail $\le 1.325 \times 10^{-62}$; (ii) uniform strip-wide
-certification of all $22$ remote strips with minimum face magnitude
-$1.491 \times 10^{-48}$ and minimum hyperbolicity factor
-$6.634 \times 10^{-48}$, independently cross-checked at all $44$ strip faces by
-direct $4{,}096$-node radius-bracketing at $16{,}384$-bit and $32{,}768$-bit
-precision; (iii) a quantitative return-map transfer proof with total error
-$< 10^{-110}$ (more than $60$ orders of magnitude below the smallest face margin);
+proof on $4{,}096$ complex intervals ($524{,}288$ tile--arc inequalities,
+verified identically in Python/Arb and zero-float Julia)
+establishing an explicit disk of holomorphy $X_{\mathrm{disk}} > 9.721588$ with
+Fourier tail $\le 4.760 \times 10^{-88}$ and order-$308$ Cauchy Taylor tail
+$\le 1.244 \times 10^{-62}$; (ii) uniform strip-wide certification of all $22$
+remote strips with minimum face magnitude $1.491 \times 10^{-48}$ and minimum
+hyperbolicity factor $6.634 \times 10^{-48}$, independently cross-checked at all
+$44$ strip faces by direct $4{,}096$-node radius-bracketing at $448$-bit,
+$460$-bit, $4{,}096$-bit, $16{,}384$-bit, and $32{,}768$-bit precision; (iii) a
+quantitative return-map transfer proof across $131{,}072$ interval collar boxes
+certifying $|\alpha - \alpha_0| < 10^{-95} < 10^{-80}$ (and sharpening the
+Scale-2 return-map displacement error to $< 10^{-110}$ via exact-differential
+cancellation, more than $60$ orders of magnitude below the smallest face margin);
 and (iv) a triple-independent verification architecture combining modular
 Python/Arb (\texttt{python-flint}) and \texttt{mpmath} intervals, a zero-package
 pure-stdlib Julia verifier using exact integer arcs and directed-rounding dyadic
 quadrature, and a self-contained Lean~4.36.0 kernel proof verifying the exact
 $40$-monomial rational field, Euler and divergence identities, separating
-rectangle Bernstein positivity, degree-$308$ finite remainder, all $22$
-translated remote strips, all $44$ signed face bounds, all perturbation and
-transfer inequalities, and all $\binom{52}{2} = 1{,}326$ pairwise separations
-using strictly standard axioms with zero \texttt{sorry} and zero
-\texttt{native\_decide}.
+rectangle Bernstein positivity, degree-$308$ finite remainder, Rouch\'{e} tail
+budgets, all $22$ translated remote strips, all $44$ signed face bounds, all
+Scale-1 and Scale-2 transfer inequalities, and all $\binom{52}{2} = 1{,}326$
+pairwise separations using strictly standard axioms with zero \texttt{sorry} and
+zero \texttt{native\_decide}.
 \end{abstract}
 
 \maketitle
@@ -720,34 +724,59 @@ have Jacobian $\det(F_E, F_s) = r / (-E_r) = [r^2(4q - 5 r P_5 - 6 r^2 P_6)]^{-1
 
 \subsection{Scale-2 Transfer Error and Rationalization Bound}
 
-\begin{proposition}[Scale-2 Collar Bounds and Transfer Error $< 10^{-110}$]
+\begin{proposition}[Scale-2 Collar Bounds, Form Perturbation, and Return-Map Transfer]
   \label{prop:scale2-transfer}
   On the remote domain $X_* \in [0.99, 6.01]$ (covering all $22$ enlarged strips
-  $[r_j - 0.02, r_j + 0.02]$), the radial graph $z = t R(t,\theta) e_\theta$
-  satisfies $0.39 < r < 1.25$ and $-E_r = r^3(4q - 5rP_5 - 6r^2P_6) > 1.5\, r^3$.
+  $[r_j - 0.02, r_j + 0.02]$ with collar margin $\rho_c > 5 \times 10^{-4} > 10^{-24}$),
+  rigorous interval-box certification across $1{,}024 \times 128 = 131{,}072$
+  sub-boxes of $[0, 2\pi] \times [0.99, 6.01]$ (independently verified in
+  \texttt{python/transfer.py} and \texttt{julia/transfer.jl}) establishes
+  $0.39 < r < 1.25$ and $-E_r = r^3(4q - 5rP_5 - 6r^2P_6) > 1.5\, r^3$.
   Moreover, on the compact box $|z|_\infty \le 1.3$:
   \begin{enumerate}
     \item All chart and reference-form bounds~\eqref{eq:collar-bounds} hold with
-      $l = 2\pi$, $m_{\mathrm{trav}} = 1$, $|F_s| < 2$, $|F_E| < 10^2$,
-      $|\partial_E \log|\det(F_E,F_s)|| < 10^3$, $|\alpha| < 10^3$, and
-      $|D|, |\nabla D| < 10^3$.
-    \item The total Scale-2 perturbation~\eqref{eq:scale2-alpha-diff} satisfies
+      $l = 2\pi$, $m_{\mathrm{trav}} = 1$, $|F_s| < 2$ ($\le 1.26$),
+      $|F_E| < 10^2$ ($\le 4.67$), $|\det(F_E, F_s)| < 10$,
+      $|\partial_E \log|\det(F_E,F_s)|| < 10^3$ ($\le 20.1$),
+      $|\alpha| < 10^3$ ($\le 66$), $|D| < 10^3$ ($\le 180$), and
+      $|\nabla D| < 10^3$ ($\le 308$).
+    \item Splitting $\alpha - \alpha_0 = \alpha_{\mathrm{nonex}} - \frac{1}{\eps} d\chi$
+      with $\chi := \delta H_3^* + \delta^2 H_2^* + \Delta P_5 + \Delta P_6$,
+      the components satisfy
       \begin{equation}
         \label{eq:scale2-transfer-bound}
-        |\alpha - \alpha_0| < 10^{-110}, \qquad
-        |D - D_0| < 10^{-210}, \qquad
-        |\nabla(D - D_0)| < 10^{-210}.
+        \begin{aligned}
+          |\nabla \chi| &< 10^{-215}, &
+          |\alpha_{\mathrm{nonex}}| &< 10^{-215}, \\
+          |\alpha - \alpha_0| &\le |\alpha_{\mathrm{nonex}}| + \frac{1}{\eps}|\nabla \chi|
+            < 10^{-95} < 10^{-80}, \\
+          |D - D_0| &< 10^{-210} < 10^{-80}, &
+          |\nabla(D - D_0)| &< 10^{-210} < 10^{-80}.
+        \end{aligned}
+      \end{equation}
+    \item Consequently, Theorem~\ref{thm:return} applies directly to every one
+      of the $22$ remote strips, yielding $|\Phi(u) - I_0(u)| < 10^{-73}$ and
+      $|\frac{\log M}{\eps} - I_0'(u_*)| < 10^{-60}$ (more than $24$ and $14$
+      orders of magnitude below the smallest face flux and hyperbolicity margin).
+      Using the exact-differential cancellation $\int_0^{2\pi} F^*(d\chi) = 0$
+      and the certified Scale-2 collar bounds further sharpens the return-map
+      errors to
+      \begin{equation}
+        \label{eq:scale2-sharpened}
+        \bigl|\Phi(u) - I_0(u)\bigr| < 10^{-110}, \qquad
+        \left|\frac{\log M}{\eps} - I_0'(u_*)\right| < 10^{-108}.
       \end{equation}
   \end{enumerate}
 \end{proposition}
 
 \begin{proof}
 Because $U_r U^{-1} z = ((1 + \tau) z_1, z_2)$ where $\tau := r_d/\sqrt{d} - 1$,
-the bounds $d > 4/100$, $r_d > 1/5$, and $0 < d - r_d^2 < 10^{-220}$
-in~\eqref{eq:rd-bounds} yield
+the bounds $d > 4/100$, $r_d > 1/5$, and $0 < d - r_d^2 \approx 1.922 \times 10^{-221}
+< 10^{-220}$ in~\eqref{eq:rd-bounds} yield
 \[
   |\tau| = \frac{d - r_d^2}{\sqrt{d}\,(r_d + \sqrt{d})}
-         < \frac{25}{2} (d - r_d^2) < 13 \cdot 10^{-220}.
+         < \frac{25}{2} (d - r_d^2) < 13 \cdot 10^{-220}
+  \qquad (\tau \approx -1.655 \times 10^{-220}).
 \]
 For any monomial $z_1^j z_2^{m-j}$ of degree $m \le 6$ on $|z|_\infty \le 1.3$,
 $|(1+\tau)^j - 1| \le 7 |\tau|$ and $|z|_\infty^m \le 5$. Combining the harmonic
@@ -755,38 +784,53 @@ coefficient bounds of Section~\ref{sec:scale1} with $|U^{-1}|_{\mathrm{row}} < 6
 and $1/\sqrt{d} < 5$ gives:
 \begin{itemize}
   \item \emph{Lower-degree Scale-1 coupling:}
-    $|\frac{\delta}{\eps} d H_3^* + \frac{\delta^2}{\eps} d H_2^*|
-    \le 10^{-120} \cdot 10^5 + 10^{-360} \cdot 10^4 < 10^{-114}$, while the
-    $\omega_z$ contribution is $O(\delta) < 10^{-235}$.
+    $|\nabla(\delta H_3^* + \delta^2 H_2^*)| \le 10^5 \delta + 10^4 \delta^2
+    < 2 \cdot 10^{-235}$ (so $|\frac{1}{\eps} d(\delta H_3^* + \delta^2 H_2^*)|
+    < 2 \cdot 10^{-115}$), while the $\omega_z$ contribution is
+    $O(\delta) < 10^{-235}$.
   \item \emph{Rationalization of $\sqrt{d}$:}
     The coefficient one-norms of $P_5$ and $P_6$ on $|z|_\infty \le 1.3$ are
     bounded by $0.5 \cdot 2.6^5 < 60$ and $0.1 \cdot 2.6^6 < 31$, giving
     $|\nabla(\Delta P_5 + \Delta P_6)| < 6 \cdot 91 \cdot 7 |\tau| < 4000 |\tau|
-    < 5.2 \cdot 10^{-216}$. Moreover, because $\Delta P_5$ and $\Delta P_6$ enter
-    $\alpha - \alpha_0$ purely through the exact differential
-    $-\frac{1}{\eps} d(\Delta P_5 + \Delta P_6)$, their integral around any closed
-    level curve $E = \mathrm{const}$ vanishes identically and their contribution
-    to $d\alpha = D\,dz_1 \wedge dz_2$ is identically zero.
+    < 5.2 \cdot 10^{-216}$. Direct monomial summation in \texttt{python/transfer.py}
+    tightens this to $|\nabla \chi| \le 1.141 \times 10^{-218} < 10^{-215}$,
+    whence the pointwise exact-differential term $-\frac{1}{\eps} d\chi$ has
+    global norm $\le 1.141 \times 10^{-98} < 10^{-95}$ on $|z|_\infty \le 1.3$
+    (for instance, at $z = (1,0)$, $|-\eps^{-1} d(\Delta P_5 + \Delta P_6)|
+    \approx 5.250 \times 10^{-100}$, and $|\Delta(P_5+P_6)|/\eps \approx
+    7.114 \times 10^{-101}$).
 \end{itemize}
-Splitting $\alpha - \alpha_0 = \alpha_{\mathrm{nonex}} - \frac{1}{\eps} d\chi$
-with $\chi := \delta H_3^* + \delta^2 H_2^* + \Delta P_5 + \Delta P_6$:
-\begin{enumerate}
-  \item $|\nabla \chi| < 10^{-215}$ on $|z|_\infty \le 1.3$, so
-    $|\chi_E| \le |\nabla \chi|\,|F_E| < 10^{-213}$ and
-    $|B - B_0| \le |\chi_E|/\eps < 10^{-93}$ (well inside $|B| \le 10^{18}$);
-  \item $\int_0^{2\pi} F^*(d\chi) = 0$ identically, so the exact component
-    contributes $0$ to $\int_0^{2\pi}(A - A_0)\,ds$ and $0$ to $K - K_0$;
-  \item the non-exact component $\alpha_{\mathrm{nonex}}$ satisfies
-    $|\alpha_{\mathrm{nonex}}| < 10^{-215}$ and $|D - D_0|, |\nabla(D - D_0)|
-    < 10^{-210}$, while the nonlinear return-map remainder
-    $l |K| b_* + l |K_E| b_* + 2 l \eps |B|\,|K|$ is $O(\eps) = O(10^{-120})$
-    (strictly $< 10^{-110}$).
-\end{enumerate}
-Hence the total Scale-2 transfer error between the exact return map
-of~\eqref{eq:witness-ode} and the reference integrals $(I_0, I_0')$ is strictly
-below $10^{-110}$---more than $60$ orders of magnitude below the smallest
-certified face margin $1.491 \times 10^{-48}$---and all hypotheses of
-Theorem~\ref{thm:return} hold.
+Adding the non-exact component $|\alpha_{\mathrm{nonex}}| \le 1.394 \times 10^{-218}
+< 10^{-215}$ yields the strict pointwise bound
+$|\alpha - \alpha_0| \le |\alpha_{\mathrm{nonex}}| + \eps^{-1} |\nabla \chi|
+< 10^{-95} < 10^{-80}$, while $|D - D_0| \le 4.131 \times 10^{-218} < 10^{-210}$
+and $|\nabla(D - D_0)| \le 8.653 \times 10^{-218} < 10^{-210}$. Thus all
+hypotheses~\eqref{eq:collar-bounds}--\eqref{eq:form-pert-bounds} of
+Theorem~\ref{thm:return} hold verbatim with $15$ orders of magnitude of margin,
+immediately giving $|\Phi(u) - I_0(u)| < 10^{-73}$ and
+$|\frac{\log M}{\eps} - I_0'(u_*)| < 10^{-60}$.
+
+To obtain the sharpened estimates~\eqref{eq:scale2-sharpened}, observe that
+$F^*(d\chi)$ is exact and $2\pi$-periodic, so $\int_0^{2\pi} F^*(d\chi) = 0$
+identically and $d(d\chi) = 0$. Hence in the proof of Theorem~\ref{thm:return},
+$\int_0^{2\pi} (A - A_0)\,ds = \int_0^{2\pi} A_{\mathrm{nonex}}\,ds$ is bounded
+by $2\pi |F_s| |\alpha_{\mathrm{nonex}}| < 2 \cdot 10^{-214}$. Using the
+certified Scale-2 collar bounds $|F_s| < 2$, $|F_E| < 10$, $|\det(F_E,F_s)| < 10$,
+$|\partial_E \log|\det|| < 30$, $|\alpha| < 100$, $|D| < 200$, and
+$|\nabla D| < 400$ yields $|A| < 200$, $|B| < 10^3$, $|K| < 2 \cdot 10^3$,
+$|K_E| < 10^5$, and orbit drift $b_* \le 4\pi \eps |A| < 2800 \eps$. Substituting
+into the displacement and Liouville multiplier identities gives
+\begin{align*}
+  |\Phi(u) - I_0(u)|
+    &\le 2\pi\bigl(|F_s|\,|\alpha_{\mathrm{nonex}}| + |K|\, b_*\bigr)
+    < 10^{-110}, \\
+  \left|\frac{\log M}{\eps} - I_0'(u_*)\right|
+    &\le 2\pi\bigl(|\det|\,|D - D_0| + |K_E|\, b_* + 2\eps |B|\,|K|\bigr)
+    < 10^{-108},
+\end{align*}
+These inequalities are independently checked in \texttt{python/\allowbreak transfer.py},
+\texttt{julia/\allowbreak transfer.jl}, and \texttt{Fixed.\allowbreak scale2Transfer}
+(Lean~4.36.0).
 \end{proof}
 
 \section{Complex-Strip Analyticity, Rouch\'{e} Proof, and Lagrange Series}
@@ -833,21 +877,29 @@ where $\tilde{P}_5(z) = P_5(z) q(z)^{-5/4}$ and $\tilde{P}_6(z) = P_6(z) q(z)^{-
   \begin{enumerate}
     \item Across a $1{,}024 \times 4$ cover of $[0, \pi] \times [-\rho i, \rho i]$
       ($4{,}096$ complex interval tiles, extending to all of $\mathcal{S}_\rho$ by
-      $\pi$-periodicity of $q$ and antipodal symmetry), rigorous $512$-bit complex
-      interval arithmetic certifies
+      $\pi$-periodicity of $q, P_6, D_2^*, B_4$ and $\pi$-antiperiodicity of
+      $P_5, B_3$), independent $128$-bit complex interval verifiers in Python/Arb
+      (\texttt{python/rouche.py}) and zero-float pure-stdlib Julia
+      (\texttt{julia/rouche.jl}) certify identically (\texttt{data/rouche\_h5.tsv}):
       \[
-        \inf_{z \in \mathcal{S}_\rho} |q(z)| \ge 0.53998 > 0.
+        \inf_{z \in \mathcal{S}_\rho} \operatorname{Re} q(z) \ge 0.565312 > 0,
+        \qquad
+        \inf_{z \in \mathcal{S}_\rho} |q(z)| \ge 0.565312 > 0,
       \]
+      ensuring that the principal fourth root $q(z)^{-1/4}$ is single-valued and
+      holomorphic on $\mathcal{S}_\rho$.
     \item For every complex tile $T \subset [0,\pi] \times [-\rho i, \rho i]$,
       there exists a circle radius $\eta_T$ in the finite set
-      $\{0.28, 0.36, 0.43, 0.50, 0.57\} \subset (0, \sqrt{2})$ such that across
-      all $128$ interval arcs covering $|w - 1| = \eta_T$ and all
-      $|t| \le t_{\mathrm{disk}}$,
+      $\{0.28, 0.36, 0.43, 0.50, 0.57\} \subset (0, \sqrt{2})$ (specifically,
+      $288$ tiles select $\eta_T = 0.50$ and $3{,}808$ select $\eta_T = 0.57$)
+      such that across all $128$ interval arcs covering $|w - 1| = \eta_T$ and
+      all $|t| \le t_{\mathrm{disk}}$ ($4{,}096 \times 128 = 524{,}288$ verified
+      inequalities),
       \begin{equation}
         \label{eq:rouche-margin}
         \bigl|w^4 - 1\bigr| - \Bigl(t_{\mathrm{disk}} |\tilde{P}_5(z)|\, |w|^5
           + t_{\mathrm{disk}}^2 |\tilde{P}_6(z)|\, |w|^6\Bigr)
-        \ge 1.6862 \times 10^{-2} > 0.
+        \ge 0.212633 > 0.
       \end{equation}
     \item By Rouch\'{e}'s theorem, \eqref{eq:w-rouche} has a unique simple
       holomorphic root $w(t, z)$ inside $|w - 1| < \eta_T$ on
@@ -855,9 +907,11 @@ where $\tilde{P}_5(z) = P_5(z) q(z)^{-5/4}$ and $\tilde{P}_6(z) = P_6(z) q(z)^{-
       $G(X_*)$ extends holomorphically to the disk
       \begin{equation}
         \label{eq:xdisk}
-        |X_*| \le X_{\mathrm{disk}} := \frac{t_{\mathrm{disk}}^2}{h} = 9.721589\ldots,
+        |X_*| \le X_{\mathrm{disk}} := \frac{t_{\mathrm{disk}}^2}{h}
+        = 9.721588998566\ldots > 9.721588,
       \end{equation}
-      with integrand modulus uniformly bounded by $M_{\mathrm{int}} \le 22.264$ on
+      with integrand modulus uniformly bounded by
+      $M_{\mathrm{int}} \le 20.895305 < 21$ on
       $\{|t| \le t_{\mathrm{disk}}\} \times \mathcal{S}_\rho$.
   \end{enumerate}
 \end{theorem}
@@ -865,16 +919,19 @@ where $\tilde{P}_5(z) = P_5(z) q(z)^{-5/4}$ and $\tilde{P}_6(z) = P_6(z) q(z)^{-
 \begin{proof}
 On $|w - 1| = \eta < \sqrt{2}$, the three spurious roots $\{-1, i, -i\}$ of
 $w^4 - 1 = 0$ lie strictly outside the disk $|w - 1| \le \eta$, so $w^4 - 1$ has
-exactly one simple zero ($w = 1$) inside $|w - 1| < \eta$. The $512$-bit complex
-interval verification checks~\eqref{eq:rouche-margin} over all $4{,}096 \times 128$
-tile--arc pairs, yielding a strictly positive minimum margin $1.6862 \times 10^{-2}$.
-By Rouch\'{e}'s theorem and the holomorphic implicit function theorem, $w(t, z)$
-is unique and holomorphic on $\{|t| \le t_{\mathrm{disk}}\} \times \mathcal{S}_\rho$,
-and agrees with the real positive branch on real arguments since $w(0,z) = 1$.
-Evaluating the integrand of~\eqref{eq:G-def} over the same $4{,}096$-tile cover
-bounds its modulus by $M_{\mathrm{int}} \le 22.264$. Evenness in $t$ promotes
+exactly one simple zero ($w = 1$) inside $|w - 1| < \eta$. Using the exact
+harmonic representations~\eqref{eq:q-theta} of $q(z)$ and $D_2^*(z)$ (verified
+against the Cartesian definitions), both \texttt{python/rouche.py} and
+\texttt{julia/rouche.jl} check~\eqref{eq:rouche-margin} across all
+$4{,}096 \times 128 = 524{,}288$ tile--arc pairs directly in CI, producing the
+byte-for-byte identical certificate \texttt{data/rouche\_h5.tsv} with minimum
+margin $\ge 0.212633095549$ and integrand modulus $M_{\mathrm{int}} \le
+20.895304514988$. By Rouch\'{e}'s theorem and the holomorphic implicit function
+theorem, $w(t, z)$ is unique and holomorphic on
+$\{|t| \le t_{\mathrm{disk}}\} \times \mathcal{S}_\rho$, and agrees with the real
+positive branch on real arguments since $w(0,z) = 1$. Evenness in $t$ promotes
 holomorphy in $|t| \le t_{\mathrm{disk}}$ to holomorphy in
-$|X_*| \le t_{\mathrm{disk}}^2 / h = 9.721589\ldots$.
+$|X_*| \le t_{\mathrm{disk}}^2 / h > 9.721588$.
 \end{proof}
 
 \subsection{Fourier Tail, Cauchy Taylor Tail, and Lagrange Expansion}
@@ -888,15 +945,16 @@ angular mean~\eqref{eq:G-def} with $N = 4{,}096$:
 
 \begin{proposition}[Exponential Fourier and Cauchy Taylor Tail Bounds]
   \label{prop:tails}
-  With $N = 4{,}096$, $\rho = 0.05$, $M_{\mathrm{int}} = 22.264$,
-  $X_{\mathrm{disk}} = 9.721589$, evaluation radius $X_{\mathrm{eval}} = 6.05$,
-  Cauchy derivative radius $r_c = 0.05$, and Taylor truncation order $M = 308$:
+  With $N = 4{,}096$, $\rho = 0.05$, $M_{\mathrm{int}} \le 20.895305$,
+  $X_{\mathrm{disk}} \ge 9.721588998566$, evaluation radius
+  $X_{\mathrm{eval}} = 6.05$, Cauchy derivative radius $r_c = 0.05$, and Taylor
+  truncation order $M = 308$:
   \begin{enumerate}
     \item \emph{Trapezoidal Fourier tail:} For all $|X_*| \le X_{\mathrm{disk}}$,
       \begin{equation}
         \label{eq:fourier-tail}
         |G(X_*) - G_N(X_*)| \le \frac{2 M_{\mathrm{int}}}{e^{N \rho} - 1}
-        \le 5.071344 \times 10^{-88}.
+        \le 4.759582 \times 10^{-88}.
       \end{equation}
     \item \emph{Cauchy Taylor tail:} Letting $T_{308}(X_*) = \sum_{m=0}^{308}
       c_m (X_*/16)^m$ be the degree-$308$ Taylor polynomial of $G_N$ at $X_* = 0$,
@@ -906,11 +964,11 @@ angular mean~\eqref{eq:G-def} with $N = 4{,}096$:
         |G_N(X_*) - T_{308}(X_*)|
         &\le M_{\mathrm{int}} \frac{(X_{\mathrm{eval}} / X_{\mathrm{disk}})^{309}}
                                    {1 - X_{\mathrm{eval}} / X_{\mathrm{disk}}}
-        \le 1.324600 \times 10^{-62},
+        \le 1.243170 \times 10^{-62},
         \label{eq:cauchy-val-tail} \\
         |G_N'(X_*) - T_{308}'(X_*)|
-        &\le \frac{1.324600 \times 10^{-62}}{r_c}
-        \le 2.649200 \times 10^{-61}.
+        &\le \frac{1.243170 \times 10^{-62}}{r_c}
+        \le 2.486340 \times 10^{-61}.
         \label{eq:cauchy-der-tail}
       \end{align}
   \end{enumerate}
@@ -925,13 +983,15 @@ gives $|\hat{f}_k| \le M_{\mathrm{int}} e^{-|k|\rho}$, so Poisson summation yiel
   \le \sum_{j \ge 1} \bigl(|\hat{f}_{jN}| + |\hat{f}_{-jN}|\bigr)
   \le \frac{2 M_{\mathrm{int}}}{e^{N\rho} - 1}.
 \]
-With $N \rho = 204.8$ and $M_{\mathrm{int}} \le 22.264$, this gives
-$5.071344 \times 10^{-88}$. For the Taylor remainder, Cauchy's integral formula
-on $|X_*| = X_{\mathrm{disk}}$ gives $|G_N^{(m)}(0)/m!| \le M_{\mathrm{int}}
+With $N \rho = 204.8$ and $M_{\mathrm{int}} \le 20.895304514988$, this gives
+$\le 4.75958192457 \times 10^{-88}$. For the Taylor remainder, Cauchy's integral
+formula on $|X_*| = X_{\mathrm{disk}}$ gives $|G_N^{(m)}(0)/m!| \le M_{\mathrm{int}}
 X_{\mathrm{disk}}^{-m}$, and summing the geometric series from $m = 309$ at ratio
-$\kappa = X_{\mathrm{eval}} / X_{\mathrm{disk}} = 6.05 / 9.721589 \approx 0.62233$
+$\kappa = X_{\mathrm{eval}} / X_{\mathrm{disk}} \approx 0.62233$
 yields~\eqref{eq:cauchy-val-tail}. Applying Cauchy's derivative inequality on
-$|z - X_*| = r_c = 0.05$ gives~\eqref{eq:cauchy-der-tail}.
+$|z - X_*| = r_c = 0.05$ gives~\eqref{eq:cauchy-der-tail}. All rational tail
+inequalities are additionally kernel-checked from the bound
+\texttt{data/rouche\_h5.tsv} table in \texttt{Remote.roucheBudgets} (Lean~4.36.0).
 \end{proof}
 
 To compute rigorous enclosures of all $309$ Taylor coefficients $c_m$ ($m = 0,\dots,308$)
@@ -961,7 +1021,7 @@ together with the certified uniform strip-wide margins.
     inset across strips $j = 5, 6, 7, 8$. Bottom (b): Certified uniform strip-wide
     lower bounds on $|G'|$, $|G + \frac{1}{2}X_* G'|$, and boundary face flux
     $|G(r_j \pm 0.01)|$ across all $22$ strips compared against the Lean~4 error
-    allowance ($10^{-58}$) and order-$308$ Cauchy tail ($1.32 \times 10^{-62}$).}
+    allowance ($10^{-58}$) and order-$308$ Cauchy tail ($1.24 \times 10^{-62}$).}
   \label{fig:abelian}
 \end{figure}
 
@@ -998,7 +1058,7 @@ strictly bounded on $[0, 6]$ by
   \mathcal{E}_{\mathrm{der}} := 10^{-57},
 \end{equation}
 with more than three orders of magnitude of slack above the true analytic tail
-($2.65 \times 10^{-61}$).
+($2.49 \times 10^{-61}$).
 
 For each remote center $r_j = r_{\mathrm{num}, j}/100$ ($j = 1, \dots, 22$), we
 translate $T_{84}^{\mathrm{lo}}(X_*/16)$ exactly in integer arithmetic to the
@@ -1171,23 +1231,30 @@ integration workflow (\texttt{.github/\allowbreak workflows/\allowbreak ci.yml})
     \texttt{data/\allowbreak arcs.txt.gz} (\texttt{verify.py}), both
     gradient covers (\texttt{cover.py}), all $30$ local Picard--Fuchs systems
     in \texttt{data/\allowbreak centers.txt.gz} (\texttt{hyperbolic.py}), all
-    $309$ Taylor coefficients in \texttt{data/\allowbreak taylor\_h5.tsv} via
-    \texttt{arb\_poly} Newton inversion plus direct $4{,}096$-bit Arb
-    bracketing of all $44$ remote faces (\texttt{disk.py}), direct $460$-bit
-    \texttt{mpmath.iv} quadrature of all $44$ remote faces in
-    \texttt{data/\allowbreak bounds\_h5.tsv} (\texttt{remote.py}), both
-    $1{,}326$-pair reports (\texttt{explicit.py}, \texttt{pairs.py}), and $20$
-    unit tests (\texttt{tests/}).\par}
+    $524{,}288$ complex-tile Rouch\'{e} inequalities in
+    \texttt{data/\allowbreak rouche\_h5.tsv} (\texttt{rouche.py}), all
+    $131{,}072$ Scale-2 collar boxes and Scale-1/Scale-2 transfer bounds
+    (\texttt{transfer.py}), all $309$ Taylor coefficients in
+    \texttt{data/\allowbreak taylor\_h5.tsv} via \texttt{arb\_poly} Newton
+    inversion plus direct $4{,}096$-bit Arb bracketing of all $44$ remote faces
+    (\texttt{disk.py}), direct $460$-bit \texttt{mpmath.iv} quadrature of all
+    $44$ remote faces in \texttt{data/\allowbreak bounds\_h5.tsv}
+    (\texttt{remote.py}), both $1{,}326$-pair reports (\texttt{explicit.py},
+    \texttt{pairs.py}), and $26$ unit tests (\texttt{tests/}).\par}
   \item \textbf{Zero-package pure-stdlib Julia} (\texttt{julia/}):
     independently re-verifies every stage using only the Julia standard library
     (\texttt{BigInt}, \texttt{Rational\{BigInt\}}, and \texttt{LinearAlgebra})
-    with zero external packages: exact rational sections and Sturm
-    critical-point elimination (\texttt{sections.jl}), exact $6 \times 6$ grid
-    verification of $(f,g) \in \QQ[x,y]^2$
+    with zero external packages and zero floating point: exact rational sections
+    and Sturm critical-point elimination (\texttt{sections.jl}), exact
+    $6 \times 6$ grid verification of $(f,g) \in \QQ[x,y]^2$
     (\texttt{field\_\allowbreak rational.jl}), exact integer-arc integrals across
     all $35$ levels (\texttt{verify.jl}), exact rational Bernstein gradient
     covers (\texttt{cover.jl}), exact integer-residual Picard--Fuchs systems
-    (\texttt{hyperbolic.jl}), zero-float $832$-bit directed-rounding integer
+    (\texttt{hyperbolic.jl}), zero-float $128$-bit complex-box Rouch\'{e}
+    verification of all $524{,}288$ tile--arc pairs (\texttt{rouche.jl},
+    matching \texttt{data/\allowbreak rouche\_h5.tsv} byte-for-byte), zero-float
+    Scale-1/Scale-2 transfer certification across all $131{,}072$ collar boxes
+    (\texttt{transfer.jl}), zero-float $832$-bit directed-rounding integer
     Lagrange--B\"{u}rmann Taylor expansion (\texttt{disk.jl}, matching
     \texttt{data/\allowbreak taylor\_h5.tsv} byte-for-byte), zero-float
     $448$-bit dyadic bracketing quadrature of all $44$ remote faces
@@ -1199,7 +1266,7 @@ integration workflow (\texttt{.github/\allowbreak workflows/\allowbreak ci.yml})
     zero external dependencies, zero \texttt{sorry}, zero \texttt{admit}, zero
     \texttt{native\_decide}, and zero custom axioms. Running
     \texttt{lake build} and \texttt{lake env lean Audit.lean} completes in
-    seconds and verifies all $21$ theorems summarized in Table~\ref{tab:lean},
+    seconds and verifies all $24$ theorems summarized in Table~\ref{tab:lean},
     while \texttt{Report.lean} and \texttt{ExplicitReport.lean} emit both
     $1{,}326$-pair certificates directly from the Lean kernel, matching Python
     and Julia by identical SHA-256 digests:
@@ -1216,8 +1283,8 @@ integration workflow (\texttt{.github/\allowbreak workflows/\allowbreak ci.yml})
 \begin{table}[htbp]
   \centering
   \caption{Self-contained Lean~4.36.0 (\texttt{leanprover/lean4:v4.36.0})
-    verification modules, kernel-checked theorems, and exact axioms reported by
-    \texttt{Audit.lean} (zero \texttt{sorry}, zero \texttt{native\_decide}).}
+    verification modules, $24$ kernel-checked theorems, and exact axioms reported
+    by \texttt{Audit.lean} (zero \texttt{sorry}, zero \texttt{native\_decide}).}
   \label{tab:lean}
   \scriptsize
   \setlength{\tabcolsep}{1.8pt}
@@ -1232,9 +1299,10 @@ integration workflow (\texttt{.github/\allowbreak workflows/\allowbreak ci.yml})
     \texttt{Pairs.lean} & \texttt{Separation.rectangle} (Bernstein barrier), & \texttt{[propext]} \\
       & \texttt{classification} ($1{,}326$ pairs), \texttt{pairCertificate} & \\
     \texttt{Slope.lean} & \texttt{Remote.tail} ($309$ rows + $m=85..308$ tails), & \texttt{[propext, Classical.choice,} \\
-      & \texttt{Remote.allRemoteSlopes} ($22$ strips, $44$ faces) & \texttt{Quot.sound]} / \texttt{[propext]} \\
+      & \texttt{Remote.allRemoteSlopes} ($22$ strips, $44$ faces), & \texttt{Quot.sound]} / \texttt{[propext]} \\
+      & \texttt{Remote.roucheBudgets} ($524{,}288$ checks + tails) & \\
     \texttt{Explicit.lean} & \texttt{Fixed.stability} ($52$ strips $= 26{+}26$), \texttt{separation}, & \texttt{[propext, Classical.choice,} \\
-      & \texttt{charts} (Scale-1/2 + $r_d$ budgets), \texttt{transfer} & \texttt{Quot.sound]} / \emph{none} \\
+      & \texttt{charts}, \texttt{transfer}, \texttt{scale1Transfer}, \texttt{scale2Transfer} & \texttt{Quot.sound]} / \emph{none} \\
     \texttt{Quintic52.lean} & \texttt{orderedSigns}, \texttt{splitCount}, \texttt{totalCount}, \texttt{radialWeight}, & \texttt{[propext, Classical.choice,} \\
       & \texttt{coefficientBounds}, \texttt{outerSigns} ($44$ faces), \texttt{angularData}, & \texttt{Quot.sound]} / \emph{none} \\
       & \texttt{angularBounds}, \texttt{strip}, \texttt{trapezoidBudget}, \texttt{recordH5} & \\
@@ -1243,17 +1311,46 @@ integration workflow (\texttt{.github/\allowbreak workflows/\allowbreak ci.yml})
   \end{tabular}
 \end{table}
 
-\subsection*{Scope of Formalization}
-The Lean~4.36.0 kernel certifies every finite algebraic, polynomial, Bernstein
-positivity, Taylor-remainder, strip-inequality, chart/transfer-budget, and
-$1{,}326$-pair combinatorial claim in the proof, and emits both complete
-$1{,}326$-pair certificates directly from kernel definitions. The complex-tile
-Rouch\'{e} verification, the fixed-scale arc and Picard--Fuchs certifications,
-the $512$-bit/$832$-bit/$4{,}096$-bit interval quadratures, and the analytic
-ODE return-map theorems of Sections~\ref{sec:return}--\ref{sec:rouche} are
-independently certified by both the Python/Arb+\texttt{mpmath} and pure-stdlib
-Julia stacks and cross-checked against the exact SHA-256 manifest
-\texttt{data/SHA256SUMS}.
+\subsection*{Scope of Formal Verification (Lean~4.36.0 vs.\ Interval Certification vs.\ Analytical Proof)}
+To ensure complete transparency about the trust boundary of every step in the
+proof of Theorem~\ref{thm:main}, we delineate explicitly what each verification
+layer establishes:
+\begin{itemize}
+  \item \emph{Kernel-checked in Lean~4.36.0:} All finite algebraic, polynomial,
+    and rational-inequality obligations bound directly from \texttt{data/} via
+    \texttt{lean/bind.py}---namely the exact $40$-monomial rational field
+    $(f,g) \in \QQ[x,y]^2$ and its Euler and divergence identities, the
+    separating rectangle Bernstein barrier, the degree-$308$ finite remainder
+    sum ($m = 85..308$), all $22$ translated remote strips ($T_{84}$) and all
+    $44$ signed face enclosures, the rational Fourier and Cauchy tail
+    inequalities derived from the bound \texttt{data/rouche\_h5.tsv} summary,
+    the exact rational arithmetic inequalities of the Scale-1 and Scale-2
+    transfer proofs (\texttt{Fixed.\allowbreak scale1Transfer} and
+    \texttt{Fixed.\allowbreak scale2Transfer}),
+    and all $\binom{52}{2} = 1{,}326$ pairwise strip separations (with both
+    complete separation tables emitted directly from kernel definitions).
+  \item \emph{Independently certified by two interval-arithmetic stacks (Python/Arb
+    and zero-package zero-float Julia):} All $35$ fixed-scale closed level ovals,
+    both gradient covers, and all $30$ local Picard--Fuchs systems; all
+    $524{,}288$ complex-tile Rouch\'{e} inequalities (\texttt{data/rouche\_h5.tsv},
+    byte-for-byte identical between Python/Arb and Julia); all $309$
+    Lagrange--B\"{u}rmann Taylor enclosures (\texttt{data/taylor\_h5.tsv},
+    byte-for-byte identical); all $44$ direct $N = 4{,}096$ radius-bracketing
+    face integrals (\texttt{data/bounds\_h5.tsv}, byte-for-byte identical, plus
+    $4{,}096$-bit Arb cross-checks); and all $131{,}072$ interval sub-boxes of
+    the Scale-2 collar geometry together with exact polynomial perturbation
+    bounds on both scales (\texttt{transfer.py}, \texttt{transfer.jl}).
+  \item \emph{Classical analytical arguments in Sections~\ref{sec:return}--\ref{sec:rouche}:}
+    The continuous-time ODE persistence theorem (Theorem~\ref{thm:return} and
+    Liouville's multiplier formula), Rouch\'{e}'s theorem and the holomorphic
+    implicit function theorem promoting the $524{,}288$ tile inequalities to
+    holomorphy of $G(X_*)$, the Poisson summation and Cauchy integral remainder
+    formulas, and the Scale-1 base collar geometry inherited
+    from~\cite{BesevicCubic30,BesevicQuartic40}.
+\end{itemize}
+All $16$ data certificates are cryptographically anchored by
+\texttt{data/SHA256SUMS} and continuously cross-checked in
+\texttt{.github/workflows/ci.yml}.
 
 \begin{thebibliography}{9}
 

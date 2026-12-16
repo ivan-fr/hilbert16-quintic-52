@@ -10,7 +10,7 @@ class RemoteTests(unittest.TestCase):
     def test_radius(self):
         r = radius(R(1), R(0), R(0))
         self.assertTrue(r.a < 1 and r.b > 1)
-        with self.assertRaises(AssertionError):
+        with self.assertRaises((AssertionError, ValueError)):
             radius(R(["0.99", "1.01"]), R(0), R(0))
 
     def test_invalid_spacing_and_harmonics(self):

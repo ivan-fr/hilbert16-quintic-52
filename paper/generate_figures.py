@@ -209,7 +209,7 @@ def make_fig1() -> None:
     ax2.semilogy(rs, faces, marker="o", ms=4.0, mfc=AMBER, mec=AMBER, color=AMBER, lw=1.05, label=r"Face flux $\min |G(r_j \pm 0.01)|$")
 
     ax2.axhline(1e-58, color=CRIMSON, lw=1.05, ls="--", label=r"Lean 4 value budget ($10^{-58}$)")
-    ax2.axhline(1.3246e-62, color="#7C3AED", lw=1.0, ls=":", label=r"Cauchy Taylor tail ($1.32\times 10^{-62}$)")
+    ax2.axhline(1.24317e-62, color="#7C3AED", lw=1.0, ls=":", label=r"Cauchy Taylor tail ($1.24\times 10^{-62}$)")
 
     ax2.annotate(
         r"Min face: $1.49\times 10^{-48}$ ($r_6=1.73$)",
@@ -501,10 +501,10 @@ def make_fig3() -> None:
             math.log10(1.491214e-48),
             -57.0,
             -58.0,
-            math.log10(1.324600e-62),
+            math.log10(1.243170e-62),
             math.log10(1.537e-66),
             -80.0,
-            math.log10(5.071344e-88),
+            math.log10(4.759582e-88),
             -110.0,
             -120.0,
             -220.0,

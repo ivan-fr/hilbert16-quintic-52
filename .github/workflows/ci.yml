@@ -16,6 +16,7 @@ jobs:
     outputs:
       digest: ${{ steps.pairs.outputs.digest }}
       strips: ${{ steps.pairs.outputs.strips }}
+      rouche: ${{ steps.rouche.outputs.rouche }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,6 +52,16 @@ jobs:
           python -m python.cover
           python -m python.hyperbolic | tee signs.txt
 
+      - name: Certify all 524,288 complex-tile Rouche inequalities (4,096 tiles x 128 arcs, Arb)
+        id: rouche
+        run: |
+          python python/rouche.py > rouche_h5.tsv
+          diff -u data/rouche_h5.tsv rouche_h5.tsv
+          echo "rouche=$(sha256sum rouche_h5.tsv | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Certify all Scale-1 and Scale-2 transfer hypotheses (131,072 collar boxes, Arb)
+        run: python python/transfer.py
+
       - name: Enclose all 309 Taylor coefficients and 22 remote strips (Arb)
         run: |
           python python/disk.py > taylor_h5.tsv
@@ -81,6 +92,7 @@ jobs:
     outputs:
       digest: ${{ steps.pairs.outputs.digest }}
       strips: ${{ steps.pairs.outputs.strips }}
+      rouche: ${{ steps.rouche.outputs.rouche }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -105,6 +117,16 @@ jobs:
         run: |
           julia --startup-file=no julia/cover.jl
           julia --startup-file=no julia/hyperbolic.jl | tee signs.txt
+
+      - name: Zero-float 524,288-check complex-tile Rouche verification (4,096 tiles x 128 arcs)
+        id: rouche
+        run: |
+          julia -t auto --startup-file=no julia/rouche.jl > rouche_h5.tsv
+          diff -u data/rouche_h5.tsv rouche_h5.tsv
+          echo "rouche=$(sha256sum rouche_h5.tsv | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Zero-float Scale-1 and Scale-2 transfer certification (131,072 collar boxes)
+        run: julia -t auto --startup-file=no julia/transfer.jl
 
       - name: Directed-rounding 832-bit Lagrange Taylor table (309 rows, 22 strips)
         run: |
@@ -242,6 +264,8 @@ jobs:
           PYTHON_HASH: ${{ needs.python.outputs.digest }}
           JULIA_HASH: ${{ needs.julia.outputs.digest }}
           LEAN_HASH: ${{ needs.lean.outputs.digest }}
+          PYTHON_ROUCHE: ${{ needs.python.outputs.rouche }}
+          JULIA_ROUCHE: ${{ needs.julia.outputs.rouche }}
         run: |
           python3 - <<'PY'
           import hashlib, itertools, os
@@ -257,6 +281,15 @@ jobs:
           strips_sha = hashlib.sha256(strips_bytes).hexdigest()
           for lang in ("PYTHON", "JULIA", "LEAN"):
               assert os.environ[lang + "_STRIPS"] == strips_sha, f"{lang} strip_pairs_h5.tsv digest mismatch"
+
+          rouche_bytes = Path("data/rouche_h5.tsv").read_bytes()
+          rouche_sha = hashlib.sha256(rouche_bytes).hexdigest()
+          for lang in ("PYTHON", "JULIA"):
+              assert os.environ[lang + "_ROUCHE"] == rouche_sha, f"{lang} rouche_h5.tsv digest mismatch"
+          rouche_map = {k: (int(n), int(d)) for k, n, d in (line.split("\t") for line in rouche_bytes.decode().splitlines())}
+          assert rouche_map["tiles"] == (4096, 1)
+          assert rouche_map["arcs_per_tile"] == (128, 1)
+          assert rouche_map["total_checks"] == (524288, 1)
 
           strip_rows = Path("data/strips_h5.tsv").read_text(encoding="utf-8").splitlines()[1:]
           assert len(strip_rows) == 52
@@ -282,6 +315,7 @@ jobs:
               print("### Triple-Independent H(5) >= 52 Verification Summary", file=out)
               print(f"- `pairs_h5.csv` SHA-256 (Python == Julia == Lean): `{pairs_sha}`", file=out)
               print(f"- `strip_pairs_h5.tsv` SHA-256 (Python == Julia == Lean): `{strips_sha}`", file=out)
+              print(f"- `rouche_h5.tsv` SHA-256 (Python == Julia, 524,288 checks): `{rouche_sha}`", file=out)
               print("- **52 strips**: 26 attracting, 26 repelling (30 fixed-scale + 22 remote-scale).", file=out)
               print("- **1,326 explicit strip pairs**: 666 energy + 660 spatial.", file=out)
               print("- **1,326 return-bracket pairs**: 381 gap + 44 touch + 10 rectangle + 660 scale + 231 remote.", file=out)
